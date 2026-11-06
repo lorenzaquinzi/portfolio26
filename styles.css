@@ -284,7 +284,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   position: absolute;
   opacity: 0;
   display: block;
-  height: 87px;
+  height: 104px;
   width: auto;
   pointer-events: none;
   mix-blend-mode: multiply;
@@ -293,8 +293,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 .index-nav__logo--video.is-video-ready .index-nav__video {
   position: static;
   opacity: 1;
-  margin: -20px -30px -12px -24px;
-  transform: translateY(3px) rotate(10deg); /* the lettering sits a little above the clip's centre (nudge to the menu's optical middle) and climbs ~17° to the right (tilt it back toward the horizontal) */
+  margin: -30px -43px -19px -22px;
+  transform: translateY(4px) rotate(10deg); /* the lettering sits a little above the clip's centre (nudge to the menu's optical middle) and climbs ~17° to the right (tilt it back toward the horizontal) */
 }
 :root[data-theme="dark"] .index-nav__video { filter: invert(1); mix-blend-mode: screen; }
 @media (prefers-color-scheme: dark) {
