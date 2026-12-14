@@ -283,3 +283,8 @@ dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px)
 
 .nav__marca { display: flex; align-items: center; gap: clamp(12px, 2vw, 18px); }
 .nav__titulo { font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+
+/* Foto com o mesmo arredondamento nos quatro cantos, afastada da borda do modal */
+.galeria { padding: 10px; }
+.galeria__palco { border-radius: 12px; overflow: hidden; }
+.galeria__thumbs { padding: 10px 0 0; }
