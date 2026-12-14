@@ -45,7 +45,14 @@
   (function () {
     var s = null;
     try { s = localStorage.getItem(SENHA_KEY); } catch (e) {}
-    if (s) entrar(s).catch(function () { sair(); }); else sair();
+    if (!s) { sair(); return; }
+    entrar(s).catch(function (err) {
+      // Senha errada já desloga (em chamar). Falha de conexão não apaga a senha salva.
+      if (!senha) return;
+      $("#tela-login").hidden = false;
+      $("#login-msg").innerHTML = '<div class="aviso aviso--erro">Não consegui conectar. Confira a internet e recarregue a página.</div>';
+      $("#f-login").senha.value = s;
+    });
   })();
 
   function atualizar() {
