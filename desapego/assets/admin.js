@@ -209,7 +209,7 @@
       var reservado = it.status && it.status !== "disponivel";
       return '<div class="pcard"><div class="pcard__topo">' + thumb(it) + '<div><div class="pcard__titulo">' + U.esc(p.item_titulo) + "</div>" +
         '<div class="pcard__sub">' + quando(p.criado_em) + (atual ? " · preço " + U.reais(atual) : "") + "</div></div></div>" +
-        '<div class="pcard__valor">' + U.reais(p.valor) + (pct ? ' <span class="muted" style="font-size:14px;font-weight:400">' + pct + "% do preço</span>" : "") + "</div>" +
+        '<div class="pcard__valor">' + U.reais(p.valor) + (pct ? ' <span class="muted" style="font-size:14px;font-weight:400">' + (pct > 100 ? "acima do preço (" + pct + "%)" : pct + "% do preço") + "</span>" : "") + "</div>" +
         pessoaHtml(p, "Oi, " + primeiroNome(p.nome) + "! Aqui é a Lorenza, do desapego. Recebi sua oferta de " + U.reais(p.valor) + " pelo " + p.item_titulo + ".") +
         (reservado ? '<p class="dica">Esse item está ' + it.status + " agora. Pra aceitar, cancele a reserva atual primeiro.</p>" : "") +
         '<div class="pcard__acoes"><button class="btn btn--peq" type="button" data-aceitar="' + p.id + '"' + (reservado ? " disabled" : "") + ">Aceitar e reservar</button>" +

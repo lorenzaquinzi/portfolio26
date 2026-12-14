@@ -85,7 +85,6 @@
       var d = db(), it = item(d, b.item_id), e = pessoa(b), atual = precoAtual(it, d), v = Math.round(Number(b.valor) || 0);
       if (e) return atraso(erro(e));
       if (it.status !== "disponivel") return atraso(erro("Esse item está reservado agora. Você pode entrar na lista de espera."));
-      if (v >= atual) return atraso(erro('Sua oferta é igual ou maior que o preço. É só clicar em "Quero comprar".'));
       if (v < Math.ceil(atual * 0.6)) return atraso(erro("Essa oferta está abaixo do que consigo aceitar para esse item. Tente um valor mais perto do preço."));
       pedido(d, it, "lance", b, v, "pendente"); salvar(d);
       return atraso({ ok: true });

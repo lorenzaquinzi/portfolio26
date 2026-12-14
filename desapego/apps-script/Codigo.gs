@@ -308,14 +308,13 @@ function lance_(b) {
   }
   const atual = precoAtual_(it, configPublica_().desconto_percent);
   const valor = Math.round(Number(b.valor) || 0);
-  if (valor >= atual) throw new Error('Sua oferta é igual ou maior que o preço. É só clicar em "Quero comprar".');
   if (valor < Math.ceil(atual * LANCE_MINIMO)) {
     throw new Error('Essa oferta está abaixo do que consigo aceitar para esse item. Tente um valor mais perto do preço.');
   }
   const ped = novoPedido_(it, 'lance', pessoa, valor, 'pendente');
   const pct = Math.round((valor / atual) * 100);
   telegram_(
-    '💬 <b>Nova oferta</b>\n' +
+    (valor > atual ? '🔥 <b>Nova oferta acima do preço</b>\n' : '💬 <b>Nova oferta</b>\n') +
     '<b>' + esc_(it.titulo) + '</b>\n' +
     'Oferta: <b>' + reais_(valor) + '</b> (' + pct + '% do preço de ' + reais_(atual) + ')\n\n' +
     pessoaTexto_(pessoa) + '\n\n' +
