@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desapego da Lorenza</title>
+  <meta name="description" content="Estou me mudando de país e vendendo as coisas de casa. Retirada em Pinheiros, São Paulo.">
+  <meta property="og:title" content="Desapego da Lorenza">
+  <meta property="og:description" content="Estou me mudando de país e tudo de casa precisa de um novo lar. Retirada em Pinheiros, SP.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/style.css?v=4">
+  <script src="config.js?v=5"></script>
+  <script src="assets/api.js?v=3"></script>
+</head>
+<body>
+  <div class="faixa-demo" id="faixa-demo" hidden>Modo demo: os itens são de exemplo e nada é enviado de verdade.</div>
+
+  <nav class="nav" aria-label="Principal">
+    <a class="nav__logo" href="https://lorenzaquinzi.com" aria-label="Lorenza Quinzi, página inicial"><span class="nav__mark" aria-hidden="true"></span></a>
+    <div class="nav__links">
+      <a href="#como-funciona">Como funciona</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1 class="sr-only">Desapego da Lorenza: itens à venda</h1>
+
+    <div class="filtros" id="itens">
+      <div class="wrap filtros__linha">
+        <div class="chips" id="chips" role="group" aria-label="Categorias"></div>
+        <div class="busca">
+          <input type="search" id="busca" placeholder="Buscar" aria-label="Buscar itens">
+          <label class="toggle"><input type="checkbox" id="so-disponiveis"> Só disponíveis</label>
+        </div>
+      </div>
+    </div>
+
+    <section class="wrap" aria-label="Itens à venda">
+      <div class="grade" id="grade" aria-live="polite">
+        <p class="vazio carregando">Carregando os itens…</p>
+      </div>
+    </section>
+
+    <section class="wrap" id="como-funciona" aria-labelledby="como-titulo">
+      <h2 class="eyebrow" id="como-titulo">Como funciona</h2>
+      <ol class="lista">
+        <li><span class="lista__n">01</span><div><h3>Escolha e clique em “Quero comprar”</h3><p>Você deixa seu nome e WhatsApp. O item fica reservado pra você na hora, e eu te chamo pra combinar pagamento e retirada.</p></div></li>
+        <li><span class="lista__n">02</span><div><h3>Achou caro? Faça uma oferta</h3><p>Proponha um valor. Eu recebo, penso e te respondo. Se eu aceitar, o item fica reservado pra você.</p></div></li>
+        <li><span class="lista__n">03</span><div><h3>Reservado? Entre na lista de espera</h3><p>Se a venda não der certo com quem reservou, eu chamo a próxima pessoa da fila.</p></div></li>
+      </ol>
+      <div class="infos infos--fim">
+        <div>
+          <span class="eyebrow">Itens pequenos</span>
+          <p>Retirada <span data-local-escritorio></span>.</p>
+        </div>
+        <div>
+          <span class="eyebrow">Itens grandes</span>
+          <p>Retirada em casa, em <span data-bairro></span>. Você combina o carreto.</p>
+        </div>
+        <div>
+          <span class="eyebrow">Quer receber em casa?</span>
+          <p>Sem problema: você chama o Uber Flash, Lalamove ou similar e paga o frete.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="wrap rodape">Lorenza Quinzi · São Paulo</footer>
+  </main>
+
+  <dialog class="modal" id="modal" aria-labelledby="m-titulo">
+    <button class="modal__fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <div class="modal__grid">
+      <div class="galeria" id="m-galeria"></div>
+      <div class="modal__corpo" id="m-corpo"></div>
+    </div>
+  </dialog>
+
+  <script src="assets/app.js?v=4"></script>
+</body>
+</html>

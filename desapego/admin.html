@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Painel · Desapego</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/style.css?v=4">
+  <link rel="stylesheet" href="assets/admin.css?v=3">
+  <script src="config.js?v=5"></script>
+  <script src="assets/api.js?v=3"></script>
+</head>
+<body class="admin">
+  <div class="faixa-demo" id="faixa-demo" hidden>Modo demo: qualquer senha funciona e os dados ficam só neste navegador.</div>
+
+  <nav class="nav" aria-label="Painel">
+    <a class="nav__logo" href="./" aria-label="Ver o site"><span class="nav__mark" aria-hidden="true"></span></a>
+    <div class="nav__links">
+      <a href="./" target="_blank" rel="noopener">Ver site ↗</a>
+      <button class="link" type="button" id="sair" hidden style="font-size:13px">Sair</button>
+    </div>
+  </nav>
+
+  <!-- Login -->
+  <main class="wrap estreito" id="tela-login" hidden>
+    <h1 class="adm-titulo">Painel do desapego</h1>
+    <form id="f-login">
+      <label class="campo"><span>Senha</span><input type="password" name="senha" autocomplete="current-password" required></label>
+      <div id="login-msg" role="alert"></div>
+      <div class="acoes"><button class="btn btn--bloco" type="submit">Entrar</button></div>
+    </form>
+  </main>
+
+  <!-- Painel -->
+  <div id="tela-painel" hidden>
+    <div class="abas-wrap">
+      <div class="wrap">
+        <div class="abas" role="tablist">
+          <button role="tab" type="button" data-aba="novo" aria-selected="true">Novo item</button>
+          <button role="tab" type="button" data-aba="pedidos" aria-selected="false">Pedidos <span class="badge" id="badge" hidden></span></button>
+          <button role="tab" type="button" data-aba="itens" aria-selected="false">Itens</button>
+          <button role="tab" type="button" data-aba="ajustes" aria-selected="false">Preços</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Novo item -->
+    <main class="wrap estreito" data-painel="novo">
+      <form id="f-novo" novalidate>
+        <div class="fotos" id="fotos">
+          <label class="fotos__add">
+            <input type="file" accept="image/*" multiple id="input-fotos">
+            <span class="fotos__plus" aria-hidden="true">+</span>
+            <span>Tirar ou escolher fotos</span>
+          </label>
+        </div>
+        <p class="dica">A primeira foto vira a capa. Até 8 fotos.</p>
+
+        <label class="campo"><span>O que é</span><input name="o_que_e" placeholder="Ex.: violão, sofá, cafeteira" autocomplete="off"></label>
+        <label class="campo"><span>Marca (se souber)</span><input name="marca" autocomplete="off"></label>
+        <div class="campo"><span>Estado</span>
+          <div class="segmentado" role="radiogroup" aria-label="Estado">
+            <label><input type="radio" name="estado" value="Novo"><span>Novo</span></label>
+            <label><input type="radio" name="estado" value="Bom" checked><span>Bom</span></label>
+            <label><input type="radio" name="estado" value="Com marcas de uso"><span>Com marcas de uso</span></label>
+          </div>
+        </div>
+        <div class="campos-2">
+          <label class="campo"><span>Quanto paguei</span><div class="prefixo"><input name="preco_pago" inputmode="numeric" autocomplete="off"></div></label>
+          <label class="campo"><span>Quando comprei</span><input name="quando_comprou" placeholder="Ex.: 2022" autocomplete="off"></label>
+        </div>
+
+        <div class="acoes">
+          <button class="btn btn--bloco" type="button" id="btn-ia">Sugerir título, descrição e preço</button>
+          <button class="link" type="button" id="btn-manual">Prefiro preencher sem a IA</button>
+        </div>
+        <div id="ia-msg" role="status"></div>
+
+        <section id="revisao" hidden>
+          <div class="sugestao" id="sugestao" hidden></div>
+          <span class="eyebrow" style="display:block;margin-top:32px">Revise e publique</span>
+          <label class="campo"><span>Título</span><input name="titulo" autocomplete="off"></label>
+          <div class="campos-2">
+            <label class="campo"><span>Preço</span><div class="prefixo"><input name="preco" inputmode="numeric" autocomplete="off"></div></label>
+            <label class="campo"><span>Categoria</span><select name="categoria"></select></label>
+          </div>
+          <label class="campo"><span>Tamanho</span>
+            <select name="tamanho">
+              <option value="carregavel">Dá pra carregar (retirada no escritório)</option>
+              <option value="grande">Grande (retirada em casa)</option>
+            </select>
+          </label>
+          <label class="campo"><span>Descrição</span><textarea name="descricao" rows="5"></textarea></label>
+          <div id="publicar-msg" role="alert"></div>
+          <div class="acoes"><button class="btn btn--bloco" type="submit" id="btn-publicar">Publicar no site</button></div>
+        </section>
+      </form>
+    </main>
+
+    <!-- Pedidos -->
+    <main class="wrap estreito" data-painel="pedidos" hidden>
+      <div id="pedidos"></div>
+    </main>
+
+    <!-- Itens -->
+    <main class="wrap" data-painel="itens" hidden>
+      <div class="filtros-adm">
+        <input type="search" id="busca-adm" placeholder="Buscar item" aria-label="Buscar item">
+        <select id="filtro-status" aria-label="Filtrar por status">
+          <option value="">Todos</option>
+          <option value="disponivel">Disponíveis</option>
+          <option value="reservado">Reservados</option>
+          <option value="vendido">Vendidos</option>
+          <option value="oculto">Ocultos</option>
+        </select>
+      </div>
+      <div id="resumo" class="resumo"></div>
+      <div id="lista-itens"></div>
+    </main>
+
+    <!-- Ajustes de preço -->
+    <main class="wrap estreito" data-painel="ajustes" hidden>
+      <h2 class="adm-sub">Desconto geral</h2>
+      <p class="muted">Aplica um desconto em todos os itens do site de uma vez. O preço original aparece riscado ao lado. Ofertas mínimas (60%) passam a contar a partir do preço com desconto.</p>
+      <form id="f-desconto">
+        <div class="desconto">
+          <input type="range" min="0" max="60" step="5" name="desconto" id="desconto-range" aria-label="Desconto em porcentagem">
+          <output id="desconto-valor">0%</output>
+        </div>
+        <p class="muted" id="desconto-exemplo" style="font-size:14px"></p>
+        <div id="desconto-msg" role="status"></div>
+        <div class="acoes"><button class="btn btn--bloco" type="submit">Aplicar desconto</button></div>
+      </form>
+      <p class="dica" style="margin-top:32px">Pra mudar o preço de um item só, use a aba Itens.</p>
+    </main>
+  </div>
+
+  <dialog class="modal modal--peq" id="editar" aria-labelledby="e-titulo">
+    <button class="modal__fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <form class="modal__corpo" id="f-editar"></form>
+  </dialog>
+
+  <script src="assets/admin.js?v=3"></script>
+</body>
+</html>
