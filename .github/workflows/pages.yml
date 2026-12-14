@@ -35,6 +35,8 @@ jobs:
           mkdir _site
           cp *.html styles.css script.js favicon.svg favicon.png _site/
           cp -r assets _site/
+          cp -r desapego _site/
+          rm -rf _site/desapego/apps-script _site/desapego/LEIAME.md
           touch _site/.nojekyll
 
       - name: Fetch Spotify now-playing
