@@ -139,7 +139,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .card__info { display: flex; justify-content: space-between; gap: 12px; margin-top: 12px; }
 .card__titulo { font-size: 15px; font-weight: 500; line-height: 1.35; }
 .card__meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
-.card__preco { font-size: 15px; font-weight: 500; white-space: nowrap; text-align: right; }
+.card__preco { font-size: 15px; font-weight: 700; white-space: nowrap; text-align: right; }
 .card__preco s { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .card.is-vendido .card__img img { filter: grayscale(1); opacity: .45; }
 .card.is-vendido .card__titulo, .card.is-vendido .card__preco { color: var(--muted); }
