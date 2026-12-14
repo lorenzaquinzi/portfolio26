@@ -36,9 +36,9 @@
     return {
       itens: itens,
       pedidos: [
-        { id: "p1", criado_em: hoje(1), item_id: "sofa", item_titulo: "Sofá 3 lugares cinza", tipo: "compra", nome: "Marina Souza", whatsapp: "11987654321", email: "", valor: 1800, status: "ativo" },
-        { id: "p2", criado_em: hoje(0.5), item_id: "sofa", item_titulo: "Sofá 3 lugares cinza", tipo: "espera", nome: "Pedro Lima", whatsapp: "11912345678", email: "", valor: null, status: "na_fila" },
-        { id: "p3", criado_em: hoje(0.2), item_id: "violao", item_titulo: "Violão Takamine GD11M", tipo: "lance", nome: "Rafa Costa", whatsapp: "11955554444", email: "rafa@exemplo.com", valor: 2500, status: "pendente" }
+        { id: "p1", criado_em: hoje(1), item_id: "sofa", item_titulo: "Sofá 3 lugares cinza", tipo: "compra", nome: "Marina Souza", whatsapp: "5511987654321", email: "", valor: 1800, status: "ativo" },
+        { id: "p2", criado_em: hoje(0.5), item_id: "sofa", item_titulo: "Sofá 3 lugares cinza", tipo: "espera", nome: "Pedro Lima", whatsapp: "5511912345678", email: "", valor: null, status: "na_fila" },
+        { id: "p3", criado_em: hoje(0.2), item_id: "violao", item_titulo: "Violão Takamine GD11M", tipo: "lance", nome: "Rafa Costa", whatsapp: "5511955554444", email: "rafa@exemplo.com", valor: 2500, status: "pendente" }
       ],
       config: { desconto_percent: 0, data_mudanca: "2027-03-01" }
     };
@@ -59,14 +59,13 @@
   function atraso(v, ms) { return new Promise(function (r) { setTimeout(function () { r(v); }, ms || 350); }); }
   function item(d, id) { return d.itens.filter(function (i) { return i.id === id; })[0]; }
   function pessoa(b) {
-    var w = String(b.whatsapp || "").replace(/\D/g, "");
     if (String(b.nome || "").trim().length < 2) return "Coloque seu nome.";
-    if (w.length < 10 || w.length > 13) return "Confira o número de WhatsApp (com DDD).";
+    if (!window.DU.normalizarFone(b.whatsapp)) return "Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.";
     return null;
   }
   function pedido(d, it, tipo, b, valor, status) {
     var p = { id: "p" + Date.now(), criado_em: new Date().toISOString(), item_id: it.id, item_titulo: it.titulo, tipo: tipo,
-      nome: String(b.nome).trim(), whatsapp: String(b.whatsapp).replace(/\D/g, ""), email: b.email || "", valor: valor, status: status };
+      nome: String(b.nome).trim(), whatsapp: window.DU.normalizarFone(b.whatsapp), email: b.email || "", valor: valor, status: status };
     d.pedidos.push(p); return p;
   }
 
@@ -95,7 +94,7 @@
       var d = db(), it = item(d, b.item_id), e = pessoa(b);
       if (e) return atraso(erro(e));
       var fila = d.pedidos.filter(function (p) { return p.item_id === it.id && p.status === "na_fila"; });
-      if (fila.some(function (p) { return p.whatsapp === String(b.whatsapp).replace(/\D/g, ""); })) return atraso(erro("Você já está na lista de espera desse item."));
+      if (fila.some(function (p) { return p.whatsapp === window.DU.normalizarFone(b.whatsapp); })) return atraso(erro("Você já está na lista de espera desse item."));
       pedido(d, it, "espera", b, null, "na_fila"); salvar(d);
       return atraso({ ok: true, posicao: fila.length + 1 });
     },
@@ -132,6 +131,10 @@
     salvar_item: function (b) {
       var d = db(), it = item(d, b.id);
       Object.keys(b.mudancas || {}).forEach(function (k) { it[k] = k === "preco" ? Math.round(Number(b.mudancas[k]) || 0) : b.mudancas[k]; });
+      if (b.fotos) {
+        if (!b.fotos.length) return atraso(erro("Deixe pelo menos uma foto."));
+        it.fotos = b.fotos.slice(0, 8).map(function (x) { return x.id || x.data; });
+      }
       salvar(d); return atraso({ ok: true });
     },
     excluir_item: function (b) {
@@ -193,21 +196,46 @@
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
       });
     },
+    // Telefones são guardados só com dígitos e com código do país (ex.: 5511987654321).
+    // Sem "+", o número é tratado como brasileiro; com "+", vale qualquer país.
+    normalizarFone: function (bruto) {
+      bruto = String(bruto || "").trim();
+      var d = bruto.replace(/\D/g, "");
+      if (bruto.charAt(0) === "+") {
+        if (d.indexOf("55") === 0) return d.length === 12 || d.length === 13 ? d : null;
+        return d.length >= 8 && d.length <= 15 ? d : null;
+      }
+      if (d.length === 10 || d.length === 11) return "55" + d;
+      if ((d.length === 12 || d.length === 13) && d.indexOf("55") === 0) return d;
+      return null;
+    },
     fone: function (d) {
       d = String(d || "").replace(/\D/g, "");
-      if (d.length > 11 && d.indexOf("55") === 0) d = d.slice(2);
-      if (d.length === 11) return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
-      if (d.length === 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
-      return d;
+      if (d.indexOf("55") === 0 && (d.length === 12 || d.length === 13)) {
+        d = d.slice(2);
+        return d.length === 11
+          ? "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7)
+          : "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+      }
+      return "+" + d;
     },
     wa: function (d, texto) {
       d = String(d || "").replace(/\D/g, "");
-      if (d.length <= 11) d = "55" + d;
       return "https://wa.me/" + d + (texto ? "?text=" + encodeURIComponent(texto) : "");
     },
     mascaraFone: function (input) {
       input.addEventListener("input", function () {
-        var d = input.value.replace(/\D/g, "").slice(0, 11);
+        var v = input.value;
+        if (v.trim().charAt(0) === "+") {
+          // Número de fora: mantém "+", dígitos e os espaços que a pessoa digitar (até 15 dígitos).
+          var n = 0, limpo = v.trim().slice(1).replace(/[^\d ]/g, "").replace(/ {2,}/g, " ").split("").filter(function (c) {
+            if (c === " ") return true;
+            n++; return n <= 15;
+          }).join("");
+          input.value = "+" + limpo.replace(/^ /, "");
+          return;
+        }
+        var d = v.replace(/\D/g, "").slice(0, 11);
         var f = d;
         if (d.length > 2) f = "(" + d.slice(0, 2) + ") " + d.slice(2);
         if (d.length > 7) f = "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);

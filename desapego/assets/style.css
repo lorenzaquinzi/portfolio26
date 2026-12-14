@@ -288,3 +288,4 @@ dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px)
 .galeria { padding: 10px; }
 .galeria__palco { border-radius: 12px; overflow: hidden; }
 .galeria__thumbs { padding: 10px 0 0; }
+.campo__dica { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }

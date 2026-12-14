@@ -201,7 +201,7 @@
       '<p class="muted" style="margin:8px 0 0;font-size:14px">' + t.intro + "</p>" +
       (tipo === "lance" ? '<label class="campo"><span>Sua oferta</span><div class="prefixo"><input name="valor" inputmode="numeric" autocomplete="off" required></div></label>' : "") +
       '<label class="campo"><span>Seu nome</span><input name="nome" autocomplete="name" required></label>' +
-      '<label class="campo"><span>WhatsApp (com DDD)</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" required></label>' +
+      '<label class="campo"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" aria-describedby="dica-fone" required><small class="campo__dica" id="dica-fone">Com DDD. Fora do Brasil? Comece com + e o código do país.</small></label>' +
       '<label class="campo"><span>Email (opcional)</span><input name="email" type="email" autocomplete="email"></label>' +
       '<input class="armadilha" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div id="f-msg" role="alert"></div>' +
@@ -238,8 +238,7 @@
       if (!dados.valor) { msg.innerHTML = '<div class="aviso aviso--erro">Coloque o valor da sua oferta.</div>'; return; }
     }
     if (dados.nome.length < 2) { msg.innerHTML = '<div class="aviso aviso--erro">Coloque seu nome.</div>'; return; }
-    var digitos = dados.whatsapp.replace(/\D/g, "");
-    if (digitos.length < 10) { msg.innerHTML = '<div class="aviso aviso--erro">Confira o número de WhatsApp (com DDD).</div>'; return; }
+    if (!U.normalizarFone(dados.whatsapp)) { msg.innerHTML = '<div class="aviso aviso--erro">Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.</div>'; return; }
 
     btn.disabled = true; btn.innerHTML = '<span class="carregando">Enviando…</span>'; msg.innerHTML = "";
     var acao = { compra: "comprar", lance: "lance", espera: "espera" }[tipo];

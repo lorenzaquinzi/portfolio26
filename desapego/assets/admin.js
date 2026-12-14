@@ -364,31 +364,77 @@
     var f = $("#f-editar");
     var cats = (dados.categorias || API.categorias).map(function (c) { return "<option" + (c === it.categoria ? " selected" : "") + ">" + U.esc(c) + "</option>"; }).join("");
     var sts = ["disponivel", "reservado", "vendido", "oculto"].map(function (s) { return '<option value="' + s + '"' + (s === it.status ? " selected" : "") + ">" + ROTULO[s] + "</option>"; }).join("");
-    f.innerHTML = '<h2 id="e-titulo" class="adm-sub" style="margin-top:0;padding-right:40px">Editar item</h2>' +
-      (it.preco_sugerido ? '<p class="dica">A IA sugeriu ' + U.reais(it.preco_sugerido) + (it.preco_pago ? " · você pagou " + U.reais(it.preco_pago) : "") + "</p>" : "") +
+    var estados = ["Novo", "Bom", "Com marcas de uso"].map(function (e) {
+      return '<label><input type="radio" name="estado" value="' + e + '"' + (e === it.estado ? " checked" : "") + "><span>" + e + "</span></label>";
+    }).join("");
+    // Fotos do item: as que já existem ({id, src}) e as novas ({data, src}).
+    var chaves = it.fotos_ids || it.fotos || [];
+    var eFotos = (it.fotos || []).map(function (src, n) { return { id: chaves[n], src: src }; });
+
+    f.innerHTML = '<h2 id="e-titulo" class="adm-sub" style="margin:0 0 16px;padding-right:40px">Editar item</h2>' +
+      '<div class="fotos" id="e-fotos"><label class="fotos__add"><input type="file" accept="image/*" multiple id="e-input-fotos"><span class="fotos__plus" aria-hidden="true">+</span><span>Mais fotos</span></label></div>' +
+      '<p class="dica">Toque numa foto pra ela virar a capa. Até 8 fotos.</p>' +
+      (it.preco_sugerido ? '<p class="dica">A IA sugeriu ' + U.reais(it.preco_sugerido) + "</p>" : "") +
       '<label class="campo"><span>Título</span><input name="titulo" value="' + U.esc(it.titulo) + '"></label>' +
       '<div class="campos-2"><label class="campo"><span>Preço</span><div class="prefixo"><input name="preco" inputmode="numeric" value="' + it.preco.toLocaleString("pt-BR") + '"></div></label>' +
       '<label class="campo"><span>Status</span><select name="status">' + sts + "</select></label></div>" +
+      '<label class="campo"><span>Marca</span><input name="marca" autocomplete="off" value="' + U.esc(it.marca || "") + '"></label>' +
+      '<div class="campo"><span>Estado</span><div class="segmentado" role="radiogroup" aria-label="Estado">' + estados + "</div></div>" +
       '<div class="campos-2"><label class="campo"><span>Categoria</span><select name="categoria">' + cats + "</select></label>" +
       '<label class="campo"><span>Tamanho</span><select name="tamanho"><option value="carregavel"' + (it.tamanho !== "grande" ? " selected" : "") + '>Carregável</option><option value="grande"' + (it.tamanho === "grande" ? " selected" : "") + ">Grande</option></select></label></div>" +
+      '<div class="campos-2"><label class="campo"><span>Quanto paguei</span><div class="prefixo"><input name="preco_pago" inputmode="numeric" autocomplete="off" value="' + (Number(it.preco_pago) ? Number(it.preco_pago).toLocaleString("pt-BR") : "") + '"></div></label>' +
+      '<label class="campo"><span>Quando comprei</span><input name="quando_comprou" placeholder="Ex.: 2022" autocomplete="off" value="' + U.esc(it.quando_comprou || "") + '"></label></div>' +
       '<label class="campo"><span>Descrição</span><textarea name="descricao" rows="5">' + U.esc(it.descricao) + "</textarea></label>" +
       '<p class="dica">Reservas e vendas é melhor mudar pela aba Pedidos, que cuida da lista de espera. Use "Oculto" pra tirar um item do site sem apagar.</p>' +
       '<div id="e-msg" role="alert"></div>' +
       '<div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button><a class="btn btn--sec btn--bloco" href="./#item-' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener">Ver no site ↗</a></div>' +
       '<button class="btn-excluir" type="button" data-excluir>Excluir item</button>';
+
+    function renderEFotos() {
+      var el = $("#e-fotos"), add = $(".fotos__add", el);
+      el.querySelectorAll(".foto").forEach(function (x) { x.remove(); });
+      add.hidden = eFotos.length >= 8;
+      eFotos.forEach(function (ft, n) {
+        var d = document.createElement("div");
+        d.className = "foto";
+        d.innerHTML = '<img src="' + U.esc(ft.src) + '" alt="Foto ' + (n + 1) + '" data-capa="' + n + '"' + (n ? ' style="cursor:pointer"' : "") + ">" +
+          (n === 0 ? '<span class="capa">Capa</span>' : "") +
+          '<button type="button" data-remover="' + n + '" aria-label="Remover foto ' + (n + 1) + '">×</button>';
+        el.insertBefore(d, add);
+      });
+    }
+    renderEFotos();
+    $("#e-fotos").onclick = function (e) {
+      var r = e.target.closest("[data-remover]"), c = e.target.closest("[data-capa]");
+      if (r) { eFotos.splice(Number(r.getAttribute("data-remover")), 1); renderEFotos(); }
+      else if (c && c.getAttribute("data-capa") !== "0") { eFotos.unshift(eFotos.splice(Number(c.getAttribute("data-capa")), 1)[0]); renderEFotos(); }
+    };
+    $("#e-input-fotos").onchange = function (e) {
+      var arquivos = Array.prototype.slice.call(e.target.files || []).slice(0, 8 - eFotos.length);
+      e.target.value = "";
+      Promise.all(arquivos.map(function (a) { return redimensionar(a, 1400); })).then(function (lista) {
+        lista.forEach(function (d) { eFotos.push({ data: d, src: d }); });
+        renderEFotos();
+      }).catch(function (err) { $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; });
+    };
+    f.preco_pago.addEventListener("input", mascaraReais);
     f.preco.addEventListener("input", mascaraReais);
     f.onsubmit = function (e) {
       e.preventDefault();
       var b = f.querySelector('[type="submit"]');
       b.disabled = true;
+      if (!eFotos.length) { $("#e-msg").innerHTML = '<div class="aviso aviso--erro">Deixe pelo menos uma foto.</div>'; b.disabled = false; return; }
+      b.innerHTML = '<span class="carregando">Salvando…</span>';
       chamar("salvar_item", { id: it.id, mudancas: {
         titulo: f.titulo.value.trim(), preco: numero(f.preco.value), status: f.status.value,
-        categoria: f.categoria.value, tamanho: f.tamanho.value, descricao: f.descricao.value.trim()
-      } }).then(function (r) {
+        categoria: f.categoria.value, tamanho: f.tamanho.value, descricao: f.descricao.value.trim(),
+        marca: f.marca.value.trim(), estado: (f.querySelector('[name="estado"]:checked') || {}).value || "",
+        preco_pago: numero(f.preco_pago.value) || "", quando_comprou: f.quando_comprou.value.trim()
+      }, fotos: eFotos.map(function (ft) { return ft.id ? { id: ft.id } : { data: ft.data }; }) }).then(function (r) {
         if (!r.ok) throw new Error(r.erro);
         dlg.close(); return atualizar();
       }).catch(function (err) {
-        $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; b.disabled = false;
+        $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; b.disabled = false; b.textContent = "Salvar";
       });
     };
     f.querySelector("[data-excluir]").onclick = function () {

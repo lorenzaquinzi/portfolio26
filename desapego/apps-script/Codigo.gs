@@ -272,10 +272,10 @@ function acharPedido_(id) {
 function validarPessoa_(b) {
   if (b.site) throw new Error('Pedido inválido.'); // campo-armadilha contra robôs
   const nome = String(b.nome || '').trim().slice(0, 80);
-  const whats = String(b.whatsapp || '').replace(/\D/g, '');
+  const whats = normalizarFone_(b.whatsapp);
   const email = String(b.email || '').trim().slice(0, 120);
   if (nome.length < 2) throw new Error('Coloque seu nome.');
-  if (whats.length < 10 || whats.length > 13) throw new Error('Confira o número de WhatsApp (com DDD).');
+  if (!whats) throw new Error('Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.');
   return { nome: nome, whatsapp: whats, email: email };
 }
 
@@ -361,6 +361,7 @@ function adminDados_() {
     f.preco_pago = i.preco_pago;
     f.quando_comprou = i.quando_comprou;
     f.preco_sugerido = i.preco_sugerido;
+    f.fotos_ids = String(i.fotos || '').split(',').filter(Boolean);
     return f;
   });
   return {
@@ -406,11 +407,24 @@ function criarItem_(b) {
 
 function salvarItem_(b) {
   const it = acharItem_(b.id);
-  const permitidos = ['titulo', 'categoria', 'descricao', 'marca', 'estado', 'preco', 'status', 'tamanho'];
+  const permitidos = ['titulo', 'categoria', 'descricao', 'marca', 'estado', 'preco', 'status', 'tamanho', 'preco_pago', 'quando_comprou'];
   const mud = {};
   permitidos.forEach(k => { if (b.mudancas && b.mudancas[k] !== undefined) mud[k] = b.mudancas[k]; });
   if (mud.preco !== undefined) mud.preco = Math.round(Number(mud.preco) || 0);
+  if (mud.preco_pago !== undefined && mud.preco_pago !== '') mud.preco_pago = Math.round(Number(mud.preco_pago) || 0);
   if (mud.status && ['disponivel', 'reservado', 'vendido', 'oculto'].indexOf(mud.status) < 0) throw new Error('Status inválido.');
+  if (Array.isArray(b.fotos)) {
+    // Lista final na ordem escolhida: {id} = foto que já existia, {data} = foto nova.
+    const antigas = String(it.fotos || '').split(',').filter(Boolean);
+    const lista = b.fotos.slice(0, 8);
+    if (!lista.length) throw new Error('Deixe pelo menos uma foto.');
+    const novas = salvarFotos_(lista.filter(x => x && x.data).map(x => x.data));
+    let n = 0;
+    const ids = lista.map(x => (x && x.data) ? novas[n++] : String(x && x.id)).filter(id => id && (antigas.indexOf(id) >= 0 || novas.indexOf(id) >= 0));
+    if (!ids.length) throw new Error('Deixe pelo menos uma foto.');
+    antigas.filter(id => ids.indexOf(id) < 0).forEach(id => { try { DriveApp.getFileById(id).setTrashed(true); } catch (err) {} });
+    mud.fotos = ids.join(',');
+  }
   atualizar_(ABA_ITENS, it._linha, mud);
   return { ok: true };
 }
@@ -611,19 +625,34 @@ function telegram_(texto) {
 }
 
 function pessoaTexto_(p) {
-  let numero = String(p.whatsapp).replace(/\D/g, '');
-  if (numero.length <= 11) numero = '55' + numero;
+  const numero = String(p.whatsapp).replace(/\D/g, '');
   return '👤 ' + esc_(p.nome) + '\n' +
     '📱 <a href="https://wa.me/' + numero + '">WhatsApp ' + esc_(formatarFone_(p.whatsapp)) + '</a>' +
     (p.email ? '\n✉️ ' + esc_(p.email) : '');
 }
 
+// Guarda só dígitos, com código do país. Sem "+" o número é tratado como brasileiro.
+function normalizarFone_(bruto) {
+  bruto = String(bruto || '').trim();
+  const d = bruto.replace(/\D/g, '');
+  if (bruto.charAt(0) === '+') {
+    if (d.indexOf('55') === 0) return d.length === 12 || d.length === 13 ? d : null;
+    return d.length >= 8 && d.length <= 15 ? d : null;
+  }
+  if (d.length === 10 || d.length === 11) return '55' + d;
+  if ((d.length === 12 || d.length === 13) && d.indexOf('55') === 0) return d;
+  return null;
+}
+
 function formatarFone_(d) {
   d = String(d).replace(/\D/g, '');
-  if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
-  if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
-  if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
-  return d;
+  if (d.indexOf('55') === 0 && (d.length === 12 || d.length === 13)) {
+    d = d.slice(2);
+    return d.length === 11
+      ? '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7)
+      : '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+  }
+  return '+' + d;
 }
 
 function linkPainel_() {
