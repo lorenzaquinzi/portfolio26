@@ -185,7 +185,6 @@ h2.eyebrow { margin: 0; font-weight: 400; }
 .prefixo { position: relative; }
 .prefixo::before { content: "R$"; position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 16px; }
 .prefixo input { padding-left: 42px; }
-.armadilha { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
 .segmentado { display: flex; gap: 6px; flex-wrap: wrap; }
 .segmentado label { cursor: pointer; }
@@ -209,8 +208,11 @@ dialog.modal {
 }
 dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px); }
 .modal__fechar {
-  position: absolute; top: 14px; right: 14px; z-index: 2;
+  /* Fica preso no canto enquanto o conteúdo do modal rola */
+  position: sticky; top: 14px; z-index: 3; display: block;
+  margin: 14px 14px -50px auto; /* não ocupa espaço no fluxo */
   width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgba(0,0,0,.12);
   background: var(--bg); cursor: pointer; font-size: 18px; line-height: 1;
 }
 .modal__grid { display: grid; grid-template-columns: 1.1fr 1fr; }

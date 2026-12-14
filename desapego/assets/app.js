@@ -203,7 +203,6 @@
       '<label class="campo"><span>Seu nome</span><input name="nome" autocomplete="name" required></label>' +
       '<label class="campo"><span>WhatsApp</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 90000-0000" aria-describedby="dica-fone" required><small class="campo__dica" id="dica-fone">Com DDD. Fora do Brasil? Comece com + e o código do país.</small></label>' +
       '<label class="campo"><span>Email (opcional)</span><input name="email" type="email" autocomplete="email"></label>' +
-      '<input class="armadilha" name="site" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div id="f-msg" role="alert"></div>' +
       '<div class="acoes"><button class="btn btn--bloco" type="submit">' + t.botao + "</button>" +
       '<button class="btn btn--sec btn--bloco" type="button" data-voltar>Voltar</button></div>' +
@@ -230,8 +229,7 @@
       item_id: estado.atual.id,
       nome: f.nome.value.trim(),
       whatsapp: f.whatsapp.value,
-      email: f.email.value.trim(),
-      site: f.site.value
+      email: f.email.value.trim()
     };
     if (tipo === "lance") {
       dados.valor = Number(f.valor.value.replace(/\D/g, ""));

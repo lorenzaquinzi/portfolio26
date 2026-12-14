@@ -264,7 +264,6 @@ function acharPedido_(id) {
    ========================================================= */
 
 function validarPessoa_(b) {
-  if (b.site) throw new Error('Pedido inválido.'); // campo-armadilha contra robôs
   const nome = String(b.nome || '').trim().slice(0, 80);
   const whats = normalizarFone_(b.whatsapp);
   const email = String(b.email || '').trim().slice(0, 120);
