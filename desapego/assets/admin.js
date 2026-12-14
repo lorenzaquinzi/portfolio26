@@ -315,7 +315,7 @@
     var f = $("#f-editar");
     var cats = (dados.categorias || API.categorias).map(function (c) { return "<option" + (c === it.categoria ? " selected" : "") + ">" + U.esc(c) + "</option>"; }).join("");
     var sts = ["disponivel", "reservado", "vendido", "oculto"].map(function (s) { return '<option value="' + s + '"' + (s === it.status ? " selected" : "") + ">" + ROTULO[s] + "</option>"; }).join("");
-    var estados = ["Novo", "Bom", "Com marcas de uso"].map(function (e) {
+    var estados = ["Novo", "Excelente", "Bom", "Com marcas de uso"].map(function (e) {
       return '<label><input type="radio" name="estado" value="' + e + '"' + (e === it.estado ? " checked" : "") + "><span>" + e + "</span></label>";
     }).join("");
     // Fotos do item: as que já existem ({id, src}) e as novas ({data, src}).
