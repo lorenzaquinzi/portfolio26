@@ -287,7 +287,8 @@
       if (conta[i.status] !== undefined) conta[i.status]++;
       if (i.status === "vendido") total += i.preco_atual;
     });
-    var arrecadado = dados.pedidos.filter(function (p) { return p.status === "concluido"; }).reduce(function (s, p) { return s + (Number(p.valor) || 0); }, 0);
+    // Só conta vendas de itens que ainda existem (excluir um item tira ele da conta).
+    var arrecadado = dados.pedidos.filter(function (p) { return p.status === "concluido" && itemPorId(p.item_id); }).reduce(function (s, p) { return s + (Number(p.valor) || 0); }, 0);
     $("#resumo").innerHTML = "<span><b>" + conta.disponivel + "</b> disponíveis</span><span><b>" + conta.reservado + "</b> reservados</span><span><b>" +
       conta.vendido + "</b> vendidos</span><span><b>" + U.reais(arrecadado || total) + "</b> vendido até agora</span>";
     var lista = dados.itens.filter(function (i) {

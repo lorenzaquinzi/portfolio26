@@ -125,6 +125,10 @@ function doPost(e) {
     if (admin[b.acao]) {
       const senha = P.getProperty('ADMIN_SENHA');
       if (!senha || b.senha !== senha) return json_({ ok: false, erro: 'Senha incorreta.', auth: false });
+      // Leituras não entram na fila: o login funciona mesmo com outra operação em andamento.
+      if (SEM_FILA_[b.acao]) return json_(admin[b.acao](b));
+      // Fotos vão pro Drive antes da fila (é a parte lenta).
+      if (b.acao === 'criar_item' || b.acao === 'salvar_item') prepararFotos_(b);
       return json_(comLock_(() => admin[b.acao](b)));
     }
     return json_({ ok: false, erro: 'Ação desconhecida.' });
@@ -133,9 +137,28 @@ function doPost(e) {
   }
 }
 
+const SEM_FILA_ = { login: true, admin_dados: true, categorias: true };
+
+function prepararFotos_(b) {
+  if (!Array.isArray(b.fotos)) return;
+  if (b.acao === 'criar_item') {
+    const it = b.item || {};
+    if (!String(it.titulo || '').trim()) throw new Error('Falta o título.');
+    if (!(Number(it.preco) > 0)) throw new Error('Falta o preço.');
+    if (!b.fotos.length) throw new Error('Adicione pelo menos uma foto.');
+    b.fotos_ids = salvarFotos_(b.fotos);
+    b.fotos = null;
+  } else {
+    const lista = b.fotos.slice(0, 8);
+    const novas = salvarFotos_(lista.filter(x => x && x.data).map(x => x.data));
+    let n = 0;
+    b.fotos = lista.map(x => (x && x.data) ? { id: novas[n++], nova: true } : x);
+  }
+}
+
 function comLock_(fn) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(30000)) throw new Error('O sistema está ocupado agora. Espere alguns segundos e tente de novo.');
   try {
     const r = fn();
     CacheService.getScriptCache().remove('itens');
@@ -383,8 +406,8 @@ function criarItem_(b) {
   const it = b.item || {};
   if (!String(it.titulo || '').trim()) throw new Error('Falta o título.');
   if (!(Number(it.preco) > 0)) throw new Error('Falta o preço.');
-  if (!b.fotos || !b.fotos.length) throw new Error('Adicione pelo menos uma foto.');
-  const ids = salvarFotos_(b.fotos);
+  if (!b.fotos_ids && (!b.fotos || !b.fotos.length)) throw new Error('Adicione pelo menos uma foto.');
+  const ids = b.fotos_ids || salvarFotos_(b.fotos);
   const novo = {
     id: novoId_(), criado_em: new Date(), titulo: String(it.titulo).trim(), categoria: it.categoria || 'Outros',
     descricao: it.descricao || '', marca: it.marca || '', estado: it.estado || '',
@@ -410,7 +433,8 @@ function salvarItem_(b) {
     const antigas = String(it.fotos || '').split(',').filter(Boolean);
     const lista = b.fotos.slice(0, 8);
     if (!lista.length) throw new Error('Deixe pelo menos uma foto.');
-    const novas = salvarFotos_(lista.filter(x => x && x.data).map(x => x.data));
+    const novas = salvarFotos_(lista.filter(x => x && x.data).map(x => x.data))
+      .concat(lista.filter(x => x && x.nova).map(x => String(x.id)));
     let n = 0;
     const ids = lista.map(x => (x && x.data) ? novas[n++] : String(x && x.id)).filter(id => id && (antigas.indexOf(id) >= 0 || novas.indexOf(id) >= 0));
     if (!ids.length) throw new Error('Deixe pelo menos uma foto.');
