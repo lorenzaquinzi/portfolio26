@@ -285,7 +285,16 @@ dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px)
 #como-funciona { scroll-margin-top: 130px; padding-top: 24px; }
 
 .nav__marca { display: flex; align-items: center; gap: clamp(12px, 2vw, 18px); }
-.nav__titulo { font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+.nav__titulo {
+  /* Selo de liquidação: inclinado, combinando com o traço do logo */
+  display: inline-block; white-space: nowrap; line-height: 1;
+  font-size: clamp(14px, 1.9vw, 16px); font-weight: 600; letter-spacing: -0.01em;
+  padding: 8px 14px 9px; border: 1.5px solid var(--fg); border-radius: 999px;
+  transform: rotate(-5deg); transform-origin: left center;
+  transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+}
+.nav__marca:hover .nav__titulo { transform: rotate(-1deg) scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .nav__titulo { transition: none; } }
 
 /* Foto com o mesmo arredondamento nos quatro cantos, afastada da borda do modal */
 .galeria { padding: 10px; }
