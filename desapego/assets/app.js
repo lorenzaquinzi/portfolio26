@@ -68,10 +68,11 @@
         ? '<img src="' + U.esc(i.fotos[0]) + '" alt="" loading="lazy">'
         : '<span class="card__vazio">' + U.esc(i.titulo) + "</span>";
       var tag = i.status !== "disponivel" ? '<span class="card__tag">' + ESTADO_LABEL[i.status] + "</span>" : "";
-      var meta = i.status === "reservado" && i.fila ? i.fila + " na fila" : i.estado || i.categoria;
+      // Na vitrine o estado só aparece quando é "Novo"; os outros ficam no detalhe do item.
+      var meta = i.status === "reservado" && i.fila ? i.fila + " na fila" : (i.estado === "Novo" ? "Novo" : "");
       return '<button type="button" class="card' + (i.status === "vendido" ? " is-vendido" : "") + '" data-id="' + U.esc(i.id) + '">' +
         '<div class="card__img">' + img + tag + "</div>" +
-        '<div class="card__info"><div><div class="card__titulo">' + U.esc(i.titulo) + '</div><div class="card__meta">' + U.esc(meta) + "</div></div>" +
+        '<div class="card__info"><div><div class="card__titulo">' + U.esc(i.titulo) + '</div>' + (meta ? '<div class="card__meta">' + U.esc(meta) + "</div>" : "") + "</div>" +
         '<div class="card__preco">' + precoHtml(i) + "</div></div></button>";
     }).join("");
   }
