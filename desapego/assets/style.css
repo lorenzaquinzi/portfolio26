@@ -301,3 +301,8 @@ dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px)
   background-repeat: no-repeat; background-position: right 16px center; background-size: 12px 8px;
   cursor: pointer;
 }
+
+/* Sem o anel de foco azul no X (o navegador foca ele ao abrir o modal).
+   Quem navega pelo teclado ainda vê a borda escura. */
+.modal__fechar:focus { outline: none; }
+.modal__fechar:focus-visible { outline: none; border-color: var(--fg); }
