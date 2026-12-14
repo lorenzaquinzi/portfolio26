@@ -118,6 +118,7 @@ function doPost(e) {
       analisar: analisar_,
       criar_item: criarItem_,
       salvar_item: salvarItem_,
+      excluir_item: excluirItem_,
       aceitar_lance: aceitarLance_,
       recusar_lance: recusarLance_,
       concluir_venda: concluirVenda_,
@@ -411,6 +412,20 @@ function salvarItem_(b) {
   if (mud.preco !== undefined) mud.preco = Math.round(Number(mud.preco) || 0);
   if (mud.status && ['disponivel', 'reservado', 'vendido', 'oculto'].indexOf(mud.status) < 0) throw new Error('Status inválido.');
   atualizar_(ABA_ITENS, it._linha, mud);
+  return { ok: true };
+}
+
+function excluirItem_(b) {
+  const it = acharItem_(b.id);
+  // Pedidos em aberto desse item são encerrados; o histórico continua na planilha.
+  ler_(ABA_PEDIDOS).filter(p => String(p.item_id) === String(it.id)).forEach(p => {
+    if (['pendente', 'ativo', 'na_fila'].indexOf(p.status) >= 0) atualizar_(ABA_PEDIDOS, p._linha, { status: 'encerrado' });
+  });
+  // Fotos vão pra lixeira do Drive (dá pra recuperar por 30 dias).
+  String(it.fotos || '').split(',').map(x => x.trim()).filter(Boolean).forEach(fid => {
+    try { DriveApp.getFileById(fid).setTrashed(true); } catch (err) {}
+  });
+  ss_().getSheetByName(ABA_ITENS).deleteRow(it._linha);
   return { ok: true };
 }
 

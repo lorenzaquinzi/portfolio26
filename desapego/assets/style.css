@@ -280,3 +280,6 @@ dialog.modal::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(2px)
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 #como-funciona { scroll-margin-top: 130px; padding-top: 24px; }
+
+.nav__marca { display: flex; align-items: center; gap: clamp(12px, 2vw, 18px); }
+.nav__titulo { font-size: clamp(18px, 2.4vw, 22px); font-weight: 600; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }

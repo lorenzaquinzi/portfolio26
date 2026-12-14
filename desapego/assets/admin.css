@@ -95,3 +95,6 @@
 .desconto output { font-size: 28px; font-weight: 600; min-width: 64px; text-align: right; letter-spacing: -0.02em; }
 
 dialog.modal--peq { width: min(560px, calc(100vw - 24px)); }
+
+.btn-excluir{display:block;width:100%;margin-top:16px;padding:12px;border:0;background:none;color:#B42318;font:inherit;font-size:14px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.btn-excluir:disabled{opacity:.5;cursor:default}

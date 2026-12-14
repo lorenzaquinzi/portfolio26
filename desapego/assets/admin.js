@@ -374,7 +374,8 @@
       '<label class="campo"><span>Descrição</span><textarea name="descricao" rows="5">' + U.esc(it.descricao) + "</textarea></label>" +
       '<p class="dica">Reservas e vendas é melhor mudar pela aba Pedidos, que cuida da lista de espera. Use "Oculto" pra tirar um item do site sem apagar.</p>' +
       '<div id="e-msg" role="alert"></div>' +
-      '<div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button><a class="btn btn--sec btn--bloco" href="./#item-' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener">Ver no site ↗</a></div>';
+      '<div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button><a class="btn btn--sec btn--bloco" href="./#item-' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener">Ver no site ↗</a></div>' +
+      '<button class="btn-excluir" type="button" data-excluir>Excluir item</button>';
     f.preco.addEventListener("input", mascaraReais);
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -388,6 +389,17 @@
         dlg.close(); return atualizar();
       }).catch(function (err) {
         $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; b.disabled = false;
+      });
+    };
+    f.querySelector("[data-excluir]").onclick = function () {
+      if (!confirm("Excluir “" + it.titulo + "” de vez?\n\nO item sai do site e da planilha, as fotos vão pra lixeira do Drive e pedidos em aberto desse item são encerrados. Não dá pra desfazer pelo painel.")) return;
+      this.disabled = true;
+      var btn = this;
+      chamar("excluir_item", { id: it.id }).then(function (r) {
+        if (!r.ok) throw new Error(r.erro);
+        dlg.close(); return atualizar();
+      }).catch(function (err) {
+        $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; btn.disabled = false;
       });
     };
     dlg.showModal();

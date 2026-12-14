@@ -134,6 +134,12 @@
       Object.keys(b.mudancas || {}).forEach(function (k) { it[k] = k === "preco" ? Math.round(Number(b.mudancas[k]) || 0) : b.mudancas[k]; });
       salvar(d); return atraso({ ok: true });
     },
+    excluir_item: function (b) {
+      var d = db();
+      d.pedidos.forEach(function (p) { if (p.item_id === b.id && ["pendente", "ativo", "na_fila"].indexOf(p.status) >= 0) p.status = "encerrado"; });
+      d.itens = d.itens.filter(function (i) { return i.id !== b.id; });
+      salvar(d); return atraso({ ok: true });
+    },
     aceitar_lance: function (b) {
       var d = db(), p = d.pedidos.filter(function (x) { return x.id === b.pedido_id; })[0], it = item(d, p.item_id);
       if (it.status !== "disponivel") return atraso(erro("O item já está reservado ou vendido. Cancele a reserva atual primeiro."));

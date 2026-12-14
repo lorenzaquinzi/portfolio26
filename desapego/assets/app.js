@@ -219,13 +219,9 @@
     f.addEventListener("submit", function (e) { e.preventDefault(); enviar(tipo, f); });
   }
 
-  function lembrarContato(f) {
-    try {
-      var c = JSON.parse(localStorage.getItem("desapego-contato") || "{}");
-      if (c.nome) f.nome.value = c.nome;
-      if (c.whatsapp) { f.whatsapp.value = c.whatsapp; }
-      if (c.email) f.email.value = c.email;
-    } catch (e) {}
+  function lembrarContato() {
+    // Não guarda mais contato no navegador; apaga o que versões antigas salvaram.
+    try { localStorage.removeItem("desapego-contato"); } catch (e) {}
   }
 
   function enviar(tipo, f) {
@@ -254,7 +250,6 @@
         if (/reservado/.test(r.erro)) recarregarSilencioso();
         return;
       }
-      try { localStorage.setItem("desapego-contato", JSON.stringify({ nome: dados.nome, whatsapp: f.whatsapp.value, email: dados.email })); } catch (e) {}
       sucesso(tipo, r, dados);
       recarregarSilencioso();
     });
@@ -263,8 +258,8 @@
   function sucesso(tipo, r, dados) {
     var it = estado.atual;
     var t = {
-      compra: ["Reservado pra você!", "Vou te chamar no WhatsApp " + U.fone(dados.whatsapp) + " pra combinar pagamento e retirada. Até lá, ninguém mais consegue comprar esse item."],
-      lance: ["Oferta enviada!", "Recebi sua oferta de " + U.reais(dados.valor) + ". Vou pensar e te respondo pelo WhatsApp " + U.fone(dados.whatsapp) + "."],
+      compra: ["Reservado pra você!", "Vou te chamar no WhatsApp que você deixou pra combinar pagamento e retirada. Até lá, ninguém mais consegue comprar esse item."],
+      lance: ["Oferta enviada!", "Recebi sua oferta de " + U.reais(dados.valor) + ". Vou pensar e te respondo pelo WhatsApp que você deixou."],
       espera: ["Você está na fila!", "Você é a " + (r.posicao || 1) + "ª pessoa na lista de espera. Se a venda atual não der certo, eu te chamo no WhatsApp."]
     }[tipo];
     $("#m-corpo").innerHTML = '<span class="eyebrow">' + U.esc(it.titulo) + "</span>" +
