@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="assets/style.css?v=7">
-  <link rel="stylesheet" href="assets/admin.css?v=6">
+  <link rel="stylesheet" href="assets/admin.css?v=7">
   <script src="config.js?v=5"></script>
-  <script src="assets/api.js?v=8"></script>
+  <script src="assets/api.js?v=9"></script>
 </head>
 <body class="admin">
   <div class="faixa-demo" id="faixa-demo" hidden>Modo demo: qualquer senha funciona e os dados ficam só neste navegador.</div>
@@ -59,8 +59,10 @@
         </div>
         <p class="dica">A primeira foto vira a capa. Até 8 fotos.</p>
 
-        <label class="campo"><span>O que é</span><input name="o_que_e" placeholder="Ex.: violão, sofá, cafeteira" autocomplete="off"></label>
-        <label class="campo"><span>Marca (se souber)</span><input name="marca" autocomplete="off"></label>
+        <div id="novo-msg" role="status"></div>
+
+        <label class="campo"><span>Título</span><input name="titulo" placeholder="Ex.: Violão Takamine GD11M" autocomplete="off"></label>
+        <label class="campo"><span>Marca</span><input name="marca" autocomplete="off"></label>
         <div class="campo"><span>Estado</span>
           <div class="segmentado" role="radiogroup" aria-label="Estado">
             <label><input type="radio" name="estado" value="Novo"><span>Novo</span></label>
@@ -69,34 +71,22 @@
           </div>
         </div>
         <div class="campos-2">
-          <label class="campo"><span>Quanto paguei</span><div class="prefixo"><input name="preco_pago" inputmode="numeric" autocomplete="off"></div></label>
-          <label class="campo"><span>Quando comprei</span><input name="quando_comprou" placeholder="Ex.: 2022" autocomplete="off"></label>
-        </div>
-
-        <div class="acoes">
-          <button class="btn btn--bloco" type="button" id="btn-ia">Sugerir título, descrição e preço</button>
-          <button class="link" type="button" id="btn-manual">Prefiro preencher sem a IA</button>
-        </div>
-        <div id="ia-msg" role="status"></div>
-
-        <section id="revisao" hidden>
-          <div class="sugestao" id="sugestao" hidden></div>
-          <span class="eyebrow" style="display:block;margin-top:32px">Revise e publique</span>
-          <label class="campo"><span>Título</span><input name="titulo" autocomplete="off"></label>
-          <div class="campos-2">
-            <label class="campo"><span>Preço</span><div class="prefixo"><input name="preco" inputmode="numeric" autocomplete="off"></div></label>
-            <label class="campo"><span>Categoria</span><select name="categoria"></select></label>
-          </div>
+          <label class="campo"><span>Categoria</span><select name="categoria"></select></label>
           <label class="campo"><span>Tamanho</span>
             <select name="tamanho">
               <option value="carregavel">Dá pra carregar (retirada no escritório)</option>
               <option value="grande">Grande (retirada em casa)</option>
             </select>
           </label>
-          <label class="campo"><span>Descrição</span><textarea name="descricao" rows="5"></textarea></label>
-          <div id="publicar-msg" role="alert"></div>
-          <div class="acoes"><button class="btn btn--bloco" type="submit" id="btn-publicar">Publicar no site</button></div>
-        </section>
+        </div>
+        <label class="campo"><span>Preço</span><div class="prefixo"><input name="preco" inputmode="numeric" autocomplete="off"></div></label>
+        <div class="campos-2">
+          <label class="campo"><span>Quanto paguei</span><div class="prefixo"><input name="preco_pago" inputmode="numeric" autocomplete="off"></div></label>
+          <label class="campo"><span>Quando comprei</span><input name="quando_comprou" placeholder="Ex.: 2022" autocomplete="off"></label>
+        </div>
+        <label class="campo"><span>Descrição</span><textarea name="descricao" rows="5"></textarea></label>
+        <div id="publicar-msg" role="alert"></div>
+        <div class="acoes"><button class="btn btn--bloco" type="submit" id="btn-publicar">Publicar no site</button></div>
       </form>
     </main>
 
@@ -143,6 +133,6 @@
     <form class="modal__corpo" id="f-editar"></form>
   </dialog>
 
-  <script src="assets/admin.js?v=9"></script>
+  <script src="assets/admin.js?v=10"></script>
 </body>
 </html>

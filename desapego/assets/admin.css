@@ -44,14 +44,6 @@
   background: rgba(0,0,0,.6); color: #fff; padding: 3px 6px; border-radius: 999px;
 }
 
-/* Sugestão da IA */
-.sugestao { margin-top: 28px; padding: 20px; border-radius: var(--radius); background: var(--bg-raised); }
-.sugestao__preco { font-size: 32px; font-weight: 600; letter-spacing: -0.03em; margin-top: 4px; }
-.sugestao__faixa { font-size: 14px; color: var(--muted); }
-.sugestao p { margin: 12px 0 0; font-size: 14px; }
-.sugestao ul { margin: 12px 0 0; padding: 0; list-style: none; font-size: 13px; }
-.sugestao li { padding: 6px 0; border-top: 1px solid var(--border); display: flex; justify-content: space-between; gap: 12px; }
-.sugestao li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Pedidos */
 .grupo { margin-bottom: 40px; }

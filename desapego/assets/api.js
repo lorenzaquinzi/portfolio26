@@ -103,20 +103,6 @@
       var d = db();
       return atraso({ ok: true, itens: d.itens.map(function (i) { return fmt(i, d); }), pedidos: d.pedidos, config: d.config, categorias: CATEGORIAS });
     },
-    analisar: function (b) {
-      var c = b.campos || {};
-      var base = Number(c.preco_pago) || 500;
-      var sug = Math.round(base * (c.estado === "Novo" ? 0.7 : c.estado === "Bom" ? 0.55 : 0.4) / 10) * 10;
-      return atraso({ ok: true, sugestao: {
-        titulo: [c.o_que_e || "Item", c.marca].filter(Boolean).join(" "),
-        categoria: "Outros",
-        descricao: "(Modo demo: aqui viria uma descrição escrita pela IA a partir das fotos.) " + (c.o_que_e || "Item") + " em estado " + String(c.estado || "bom").toLowerCase() + ".",
-        tamanho: "carregavel",
-        preco_sugerido: sug, faixa_min: Math.round(sug * 0.85), faixa_max: Math.round(sug * 1.15),
-        justificativa: "No modo demo o preço é só uma conta em cima do valor pago. Com a IA configurada, ela olha as fotos e pesquisa anúncios de usados.",
-        referencias: [{ titulo: "Exemplo de anúncio no Mercado Livre", preco: sug + 50, url: "https://www.mercadolivre.com.br" }]
-      } }, 1600);
-    },
     criar_item: function (b) {
       var d = db(), it = b.item;
       if (!String(it.titulo || "").trim()) return atraso(erro("Falta o título."));

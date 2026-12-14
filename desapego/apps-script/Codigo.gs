@@ -4,7 +4,6 @@
  * Banco de dados: uma planilha do Google com as abas Itens, Pedidos e Config.
  * Fotos: uma pasta do Google Drive (pública para quem tem o link).
  * Avisos: bot do Telegram.
- * Sugestão de preço: API do Claude com busca na web.
  *
  * Como configurar: veja o LEIAME.md na pasta do projeto.
  *
@@ -12,8 +11,6 @@
  *   ADMIN_SENHA        senha do painel admin (obrigatória)
  *   TELEGRAM_TOKEN     token do bot (do @BotFather)
  *   TELEGRAM_CHAT_ID   preenchido por configurarTelegram()
- *   ANTHROPIC_API_KEY  chave da API do Claude (console.anthropic.com)
- *   MODELO_IA          opcional; padrão claude-opus-5-5 (claude-haiku-5-5 sai bem mais barato)
  *   SITE_URL           ex.: https://lorenzaquinzi.com/desapego
  *   PLANILHA_ID / PASTA_FOTOS_ID  preenchidos por setup()
  */
@@ -33,7 +30,6 @@ const CATEGORIAS = ['Móveis', 'Eletrônicos', 'Eletrodomésticos', 'Cozinha', '
   'Roupas e acessórios', 'Livros', 'Instrumentos', 'Esporte e lazer', 'Casa e organização', 'Outros'];
 
 const LANCE_MINIMO = 0.6;            // ofertas abaixo de 60% do preço atual são recusadas
-const MODELO_PADRAO = 'claude-opus-5-5';
 
 /* =========================================================
    Configuração (rode uma vez pelo editor)
@@ -115,7 +111,6 @@ function doPost(e) {
     const admin = {
       login: () => ({ ok: true }),
       admin_dados: adminDados_,
-      analisar: analisar_,
       criar_item: criarItem_,
       salvar_item: salvarItem_,
       excluir_item: excluirItem_,
@@ -130,7 +125,6 @@ function doPost(e) {
     if (admin[b.acao]) {
       const senha = P.getProperty('ADMIN_SENHA');
       if (!senha || b.senha !== senha) return json_({ ok: false, erro: 'Senha incorreta.', auth: false });
-      if (b.acao === 'analisar') return json_(analisar_(b)); // demora; não segura o lock
       return json_(comLock_(() => admin[b.acao](b)));
     }
     return json_({ ok: false, erro: 'Ação desconhecida.' });
@@ -503,107 +497,6 @@ function salvarConfig_(b) {
     if (linha > 0) sh.getRange(linha, 2).setValue(v); else sh.appendRow([k, v]);
   });
   return { ok: true, config: configPublica_() };
-}
-
-/* =========================================================
-   Sugestão de preço com o Claude (fotos + busca na web)
-   ========================================================= */
-
-const PROMPT_SISTEMA = [
-  'Você ajuda a Lorenza a vender os objetos da casa dela em São Paulo (Pinheiros) antes de ela se mudar para outro país em 1º de março.',
-  'Para cada item você recebe fotos e algumas informações que ela preencheu. Sua tarefa:',
-  '1. Identificar o objeto pelas fotos e pelas informações (tipo, marca e modelo quando der, estado aparente).',
-  '2. Pesquisar na web preços de produtos USADOS iguais ou parecidos no Brasil (OLX, Mercado Livre, Enjoei, Facebook Marketplace). Faça no máximo 2 ou 3 buscas e não abra muitas páginas: uma estimativa boa e rápida vale mais que uma perfeita.',
-  '3. Sugerir um preço de venda realista para vender rápido. Ela precisa vender tudo até a mudança, então mire um pouco abaixo da média de usados em bom estado.',
-  '',
-  'Responda APENAS com um objeto JSON válido, sem texto antes ou depois e sem bloco de código, neste formato:',
-  '{',
-  '  "titulo": "nome curto e claro do item, com marca/modelo se souber (ex.: Violão Takamine GD11M)",',
-  '  "categoria": "uma destas: ' + CATEGORIAS.join(', ') + '",',
-  '  "descricao": "2 a 4 frases simples e honestas, em primeira pessoa como se fosse a Lorenza, citando estado e detalhes úteis (medidas, o que acompanha). Sem exageros nem emojis.",',
-  '  "tamanho": "carregavel se dá pra levar na mão ou num carro comum; grande se precisa de carreto",',
-  '  "preco_sugerido": 0,',
-  '  "faixa_min": 0,',
-  '  "faixa_max": 0,',
-  '  "justificativa": "1 ou 2 frases explicando de onde veio o preço",',
-  '  "referencias": [{"titulo": "anúncio ou fonte", "preco": 0, "url": "https://..."}]',
-  '}',
-  'Valores em reais, números inteiros. Em referencias, inclua só links que você realmente encontrou na busca (até 4).'
-].join('\n');
-
-function analisar_(b) {
-  const key = P.getProperty('ANTHROPIC_API_KEY');
-  if (!key) throw new Error('A sugestão com IA ainda não está configurada (falta ANTHROPIC_API_KEY).');
-  const modelo = P.getProperty('MODELO_IA') || MODELO_PADRAO;
-  const c = b.campos || {};
-
-  const conteudo = [];
-  (b.fotos || []).slice(0, 4).forEach(d => {
-    const m = String(d).match(/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/);
-    if (m) conteudo.push({ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } });
-  });
-  conteudo.push({
-    type: 'text',
-    text: 'Informações da Lorenza:\n' +
-      '- O que é: ' + (c.o_que_e || '(não informado)') + '\n' +
-      '- Marca: ' + (c.marca || '(não informada)') + '\n' +
-      '- Estado: ' + (c.estado || '(não informado)') + '\n' +
-      '- Quanto pagou: ' + (c.preco_pago ? 'R$ ' + c.preco_pago : '(não informado)') + '\n' +
-      '- Quando comprou: ' + (c.quando_comprou || '(não informado)')
-  });
-
-  const corpo = {
-    model: modelo,
-    max_tokens: 16000,
-    output_config: { effort: 'low' },
-    system: PROMPT_SISTEMA,
-    tools: [{
-      type: 'web_search_20260318', name: 'web_search', max_uses: 3,
-      user_location: { type: 'approximate', city: 'São Paulo', region: 'São Paulo', country: 'BR', timezone: 'America/Sao_Paulo' }
-    }],
-    messages: [{ role: 'user', content: conteudo }]
-  };
-  const headers = { 'x-api-key': key, 'anthropic-version': '2023-06-01' };
-  // Se o modelo recusar a análise por engano, a API tenta de novo com outro modelo automaticamente.
-  if (/^claude-(opus|fable|sonnet)/.test(modelo)) {
-    corpo.fallbacks = 'default';
-    headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
-  }
-
-  let resp;
-  for (let rodada = 0; rodada < 4; rodada++) {
-    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', {
-      method: 'post', contentType: 'application/json', headers: headers,
-      payload: JSON.stringify(corpo), muteHttpExceptions: true
-    });
-    const codigo = r.getResponseCode();
-    resp = JSON.parse(r.getContentText());
-    if (codigo !== 200) {
-      const msg = resp && resp.error ? resp.error.message : ('HTTP ' + codigo);
-      throw new Error('A IA não respondeu (' + msg + ').');
-    }
-    if (resp.stop_reason !== 'pause_turn') break;
-    // a busca na web pausou no meio: devolve o que veio e deixa continuar
-    corpo.messages = corpo.messages.concat([{ role: 'assistant', content: resp.content }]);
-  }
-  if (resp.stop_reason === 'refusal') throw new Error('A IA não conseguiu analisar esse item. Preencha manualmente.');
-
-  const texto = (resp.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
-  const ini = texto.indexOf('{');
-  const fim = texto.lastIndexOf('}');
-  if (ini < 0 || fim < ini) throw new Error('A IA respondeu num formato inesperado. Tente de novo.');
-  let s;
-  try {
-    s = JSON.parse(texto.slice(ini, fim + 1));
-  } catch (e) {
-    throw new Error('A IA respondeu num formato inesperado. Tente de novo.');
-  }
-  if (CATEGORIAS.indexOf(s.categoria) < 0) s.categoria = 'Outros';
-  s.tamanho = s.tamanho === 'grande' ? 'grande' : 'carregavel';
-  ['preco_sugerido', 'faixa_min', 'faixa_max'].forEach(k => { s[k] = Math.round(Number(s[k]) || 0); });
-  s.referencias = (Array.isArray(s.referencias) ? s.referencias : [])
-    .filter(r => r && /^https?:\/\//.test(String(r.url))).slice(0, 4);
-  return { ok: true, sugestao: s };
 }
 
 /* =========================================================

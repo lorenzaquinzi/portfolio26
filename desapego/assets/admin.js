@@ -1,4 +1,4 @@
-/* Painel: cadastro com foto + IA, pedidos, itens e desconto geral. */
+/* Painel: cadastro com foto, pedidos, itens e desconto geral. */
 (function () {
   "use strict";
   var API = window.DesapegoAPI, U = window.DU;
@@ -7,7 +7,6 @@
   var senha = "";
   var dados = { itens: [], pedidos: [], config: {}, categorias: API.categorias };
   var fotos = [];          // dataURLs já redimensionadas
-  var sugestaoIA = null;
 
   if (API.demo) $("#faixa-demo").hidden = false;
 
@@ -113,7 +112,7 @@
     e.target.value = "";
     Promise.all(arquivos.map(function (a) { return redimensionar(a, 1400); })).then(function (lista) {
       fotos = fotos.concat(lista); renderFotos();
-    }).catch(function (err) { msg("#ia-msg", err.message, "erro"); });
+    }).catch(function (err) { msg("#publicar-msg", err.message, "erro"); });
   });
   $("#fotos").addEventListener("click", function (e) {
     var b = e.target.closest("[data-remover]");
@@ -142,72 +141,18 @@
     $(sel).innerHTML = texto ? '<div class="aviso' + (tipo ? " aviso--" + tipo : "") + '">' + texto + "</div>" : "";
   }
 
-  function campos() {
-    return {
-      o_que_e: form.o_que_e.value.trim(),
-      marca: form.marca.value.trim(),
-      estado: (form.querySelector('[name="estado"]:checked') || {}).value || "",
-      preco_pago: numero(form.preco_pago.value) || "",
-      quando_comprou: form.quando_comprou.value.trim()
-    };
-  }
-
-  $("#btn-ia").addEventListener("click", function () {
-    var c = campos();
-    if (!fotos.length && !c.o_que_e) { msg("#ia-msg", "Adicione uma foto ou diga o que é o item.", "erro"); return; }
-    var b = this;
-    b.disabled = true;
-    b.innerHTML = '<span class="carregando">Olhando as fotos e pesquisando preços…</span>';
-    msg("#ia-msg", "");
-    chamar("analisar", { fotos: fotos.slice(0, 4), campos: c }).then(function (r) {
-      if (!r.ok) throw new Error(r.erro);
-      sugestaoIA = r.sugestao;
-      mostrarRevisao(r.sugestao);
-    }).catch(function (err) {
-      msg("#ia-msg", U.esc(err.message) + " Você pode preencher manualmente.", "erro");
-      mostrarRevisao(null);
-    }).then(function () {
-      b.disabled = false; b.textContent = "Sugerir de novo";
-    });
-  });
-  $("#btn-manual").addEventListener("click", function () { sugestaoIA = null; mostrarRevisao(null); });
-
-  function mostrarRevisao(s) {
-    var c = campos();
-    $("#revisao").hidden = false;
-    var box = $("#sugestao");
-    if (s) {
-      form.titulo.value = s.titulo || c.o_que_e;
-      form.descricao.value = s.descricao || "";
-      form.categoria.value = s.categoria || "Outros";
-      form.tamanho.value = s.tamanho || "carregavel";
-      form.preco.value = s.preco_sugerido ? s.preco_sugerido.toLocaleString("pt-BR") : "";
-      box.hidden = false;
-      box.innerHTML = '<span class="eyebrow">Preço sugerido</span>' +
-        '<div class="sugestao__preco">' + U.reais(s.preco_sugerido) + "</div>" +
-        (s.faixa_min && s.faixa_max ? '<div class="sugestao__faixa">Faixa razoável: ' + U.reais(s.faixa_min) + " a " + U.reais(s.faixa_max) + "</div>" : "") +
-        (s.justificativa ? "<p>" + U.esc(s.justificativa) + "</p>" : "") +
-        (s.referencias && s.referencias.length ? "<ul>" + s.referencias.map(function (r) {
-          return '<li><a href="' + U.esc(r.url) + '" target="_blank" rel="noopener">' + U.esc(r.titulo || r.url) + "</a><span>" + (r.preco ? U.reais(r.preco) : "") + "</span></li>";
-        }).join("") + "</ul>" : "");
-    } else {
-      box.hidden = true;
-      if (!form.titulo.value) form.titulo.value = [c.o_que_e, c.marca].filter(Boolean).join(" ");
-    }
-    $("#revisao").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var c = campos();
     var item = {
       titulo: form.titulo.value.trim(),
       preco: numero(form.preco.value),
       categoria: form.categoria.value,
       tamanho: form.tamanho.value,
       descricao: form.descricao.value.trim(),
-      marca: c.marca, estado: c.estado, preco_pago: c.preco_pago, quando_comprou: c.quando_comprou,
-      preco_sugerido: sugestaoIA ? sugestaoIA.preco_sugerido : ""
+      marca: form.marca.value.trim(),
+      estado: (form.querySelector('[name="estado"]:checked') || {}).value || "",
+      preco_pago: numero(form.preco_pago.value) || "",
+      quando_comprou: form.quando_comprou.value.trim()
     };
     if (!fotos.length) return msg("#publicar-msg", "Adicione pelo menos uma foto.", "erro");
     if (!item.titulo) return msg("#publicar-msg", "Falta o título.", "erro");
@@ -217,7 +162,7 @@
     chamar("criar_item", { item: item, fotos: fotos }).then(function (r) {
       if (!r.ok) throw new Error(r.erro);
       limparNovo();
-      msg("#ia-msg", "Publicado! <b>" + U.esc(item.titulo) + "</b> já está no site. Bora pro próximo.", "ok");
+      msg("#novo-msg", "Publicado! <b>" + U.esc(item.titulo) + "</b> já está no site. Bora pro próximo.", "ok");
       window.scrollTo({ top: 0, behavior: "smooth" });
       atualizar();
     }).catch(function (err) {
@@ -226,9 +171,7 @@
   });
 
   function limparNovo() {
-    form.reset(); fotos = []; sugestaoIA = null; renderFotos();
-    $("#revisao").hidden = true; $("#sugestao").hidden = true;
-    $("#btn-ia").textContent = "Sugerir título, descrição e preço";
+    form.reset(); fotos = []; renderFotos(); preencherCategorias();
     msg("#publicar-msg", "");
   }
 
@@ -374,7 +317,6 @@
     f.innerHTML = '<h2 id="e-titulo" class="adm-sub" style="margin:0 0 16px;padding-right:40px">Editar item</h2>' +
       '<div class="fotos" id="e-fotos"><label class="fotos__add"><input type="file" accept="image/*" multiple id="e-input-fotos"><span class="fotos__plus" aria-hidden="true">+</span><span>Mais fotos</span></label></div>' +
       '<p class="dica">Toque numa foto pra ela virar a capa. Até 8 fotos.</p>' +
-      (it.preco_sugerido ? '<p class="dica">A IA sugeriu ' + U.reais(it.preco_sugerido) + "</p>" : "") +
       '<label class="campo"><span>Título</span><input name="titulo" value="' + U.esc(it.titulo) + '"></label>' +
       '<div class="campos-2"><label class="campo"><span>Preço</span><div class="prefixo"><input name="preco" inputmode="numeric" value="' + it.preco.toLocaleString("pt-BR") + '"></div></label>' +
       '<label class="campo"><span>Status</span><select name="status">' + sts + "</select></label></div>" +
