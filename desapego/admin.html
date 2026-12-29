@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="assets/style.css?v=18">
-  <link rel="stylesheet" href="assets/admin.css?v=9">
+  <link rel="stylesheet" href="assets/admin.css?v=10">
   <script src="config.js?v=5"></script>
-  <script src="assets/api.js?v=10"></script>
+  <script src="assets/api.js?v=11"></script>
 </head>
 <body class="admin">
   <div class="faixa-demo" id="faixa-demo" hidden>Modo demo: qualquer senha funciona e os dados ficam só neste navegador.</div>
@@ -109,6 +109,7 @@
           <option value="reservado">Reservados</option>
           <option value="vendido">Vendidos</option>
           <option value="oculto">Ocultos</option>
+          <option value="fora">Por fora do site</option>
         </select>
       </div>
       <div id="resumo" class="resumo"></div>
@@ -137,6 +138,11 @@
     <form class="modal__corpo" id="f-editar"></form>
   </dialog>
 
-  <script src="assets/admin.js?v=14"></script>
+  <dialog class="modal modal--peq" id="fora" aria-labelledby="fora-titulo">
+    <button class="modal__fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <form class="modal__corpo" id="f-fora" novalidate></form>
+  </dialog>
+
+  <script src="assets/admin.js?v=15"></script>
 </body>
 </html>

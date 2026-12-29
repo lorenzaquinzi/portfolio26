@@ -200,6 +200,65 @@
   }
   function primeiroNome(n) { return String(n || "").split(" ")[0]; }
 
+  // Quem está com o item agora (reserva ativa) ou comprou (venda concluída).
+  function pedidoDono(itemId) {
+    var it = itemPorId(itemId);
+    return dados.pedidos.filter(function (p) {
+      return p.item_id === itemId && (p.status === "ativo" || (p.status === "concluido" && it && it.status === "vendido"));
+    }).pop();
+  }
+  // Mesma pessoa = mesmo WhatsApp. Sem número, vale o nome.
+  function chavePessoa(p) {
+    var d = String(p.whatsapp || "").replace(/\D/g, "");
+    return d ? "w" + d : "n" + String(p.nome || "").trim().toLowerCase();
+  }
+  function agruparPessoas(pedidos) {
+    var mapa = {}, lista = [];
+    pedidos.forEach(function (p) {
+      var k = chavePessoa(p);
+      if (!mapa[k]) { mapa[k] = { chave: k, nome: p.nome, whatsapp: p.whatsapp, email: "", pedidos: [] }; lista.push(mapa[k]); }
+      mapa[k].pedidos.push(p);
+      if (p.email) mapa[k].email = p.email;
+    });
+    return lista;
+  }
+  function somar(pedidos) { return pedidos.reduce(function (s, p) { return s + (Number(p.valor) || 0); }, 0); }
+  function mensagemReserva(g) {
+    var oi = "Oi, " + primeiroNome(g.nome) + "! Aqui é a Lorenza, do desapego. ";
+    if (g.pedidos.length === 1) return oi + "O item " + g.pedidos[0].item_titulo + " está reservado pra você. Vamos combinar pagamento e retirada?";
+    return oi + "Estes itens estão reservados pra você:\n\n" +
+      g.pedidos.map(function (p) { return "• " + p.item_titulo + ": " + U.reais(p.valor); }).join("\n") +
+      "\n\nTotal: " + U.reais(somar(g.pedidos)) + "\n\nVamos combinar pagamento e retirada?";
+  }
+  var ORIGEM = { compra: "compra pelo site", lance: "oferta aceita", espera: "veio da lista de espera", fora: "por fora do site" };
+
+  function cartaoPessoa(g) {
+    var varios = g.pedidos.length > 1;
+    var linhas = g.pedidos.map(function (p) {
+      var fila = dados.pedidos.filter(function (x) { return x.item_id === p.item_id && x.status === "na_fila"; })
+        .sort(function (a, b) { return String(a.criado_em).localeCompare(String(b.criado_em)); });
+      return '<div class="pitem">' + thumb(itemPorId(p.item_id)) +
+        '<div class="pitem__info"><div class="pcard__titulo">' + U.esc(p.item_titulo) + '</div><div class="pcard__sub">' + ORIGEM[p.tipo] + " · " + quando(p.criado_em) + "</div>" +
+        '<div class="pitem__acoes"><button class="link" type="button" data-concluir="' + p.item_id + '">Vendido</button>' +
+        '<button class="link link--perigo" type="button" data-cancelar="' + p.item_id + '" data-fila="' + fila.length + '" data-proximo="' + U.esc(fila[0] ? fila[0].nome : "") + '">Não deu certo</button></div></div>' +
+        '<div class="pitem__preco">' + U.reais(p.valor) + "</div></div>" +
+        (fila.length ? '<ul class="fila"><li><span class="eyebrow">Lista de espera</span></li>' + fila.map(function (f, n) {
+          return "<li><span>" + (n + 1) + ". " + U.esc(f.nome) + '</span><a href="' + U.wa(f.whatsapp) + '" target="_blank" rel="noopener">' + U.esc(U.fone(f.whatsapp)) + "</a></li>";
+        }).join("") + "</ul>" : "");
+    }).join("");
+    var k = U.esc(g.chave);
+    return '<div class="pcard"><div class="pgrupo__topo"><div><div class="pgrupo__nome">' + U.esc(g.nome) + "</div>" +
+      '<div class="pcard__sub">' + (g.whatsapp ? U.esc(U.fone(g.whatsapp)) : "Sem WhatsApp") + (g.email ? ' · <a href="mailto:' + U.esc(g.email) + '">' + U.esc(g.email) + "</a>" : "") + "</div></div>" +
+      '<button class="link" type="button" data-contato="' + k + '">Editar contato</button></div>' +
+      linhas +
+      (varios ? '<div class="pgrupo__total"><span>' + g.pedidos.length + " itens</span><span>" + U.reais(somar(g.pedidos)) + "</span></div>" : "") +
+      '<div class="pcard__acoes">' +
+      (g.whatsapp ? '<a class="btn btn--peq" href="' + U.esc(U.wa(g.whatsapp, mensagemReserva(g))) + '" target="_blank" rel="noopener">Chamar no WhatsApp</a>' : "") +
+      '<button class="btn btn--sec btn--peq" type="button" data-fora-pessoa="' + k + '">+ Produto</button>' +
+      (varios ? '<button class="btn btn--sec btn--peq" type="button" data-concluir-todos="' + k + '">Vendi tudo</button>' : "") +
+      "</div></div>";
+  }
+
   function renderPedidos() {
     var ofertas = dados.pedidos.filter(function (p) { return p.tipo === "lance" && p.status === "pendente"; });
     var ativos = dados.pedidos.filter(function (p) { return p.status === "ativo"; });
@@ -207,7 +266,7 @@
     var badge = $("#badge");
     badge.hidden = !ofertas.length; badge.textContent = ofertas.length;
 
-    var html = "";
+    var html = '<button class="btn btn--sec btn--bloco btn-fora" type="button" data-fora>+ Reserva ou venda por fora do site</button>';
     html += '<section class="grupo"><span class="eyebrow">Ofertas esperando resposta (' + ofertas.length + ")</span>";
     html += ofertas.length ? ofertas.map(function (p) {
       var it = itemPorId(p.item_id) || {};
@@ -224,29 +283,25 @@
     }).join("") : '<p class="muted">Nenhuma oferta nova.</p>';
     html += "</section>";
 
+    var pessoas = agruparPessoas(ativos);
     html += '<section class="grupo"><span class="eyebrow">Reservas em andamento (' + ativos.length + ")</span>";
-    html += ativos.length ? ativos.map(function (p) {
-      var it = itemPorId(p.item_id) || {};
-      var fila = dados.pedidos.filter(function (x) { return x.item_id === p.item_id && x.status === "na_fila"; })
-        .sort(function (a, b) { return String(a.criado_em).localeCompare(String(b.criado_em)); });
-      var origem = p.tipo === "lance" ? "oferta aceita" : p.tipo === "espera" ? "veio da lista de espera" : "compra pelo site";
-      return '<div class="pcard"><div class="pcard__topo">' + thumb(it) + '<div><div class="pcard__titulo">' + U.esc(p.item_titulo) + "</div>" +
-        '<div class="pcard__sub">' + origem + " · " + quando(p.criado_em) + "</div></div></div>" +
-        (p.valor ? '<div class="pcard__valor">' + U.reais(p.valor) + "</div>" : "") +
-        pessoaHtml(p, "Oi, " + primeiroNome(p.nome) + "! Aqui é a Lorenza, do desapego. O " + p.item_titulo + " está reservado pra você. Vamos combinar pagamento e retirada?") +
-        (fila.length ? '<ul class="fila"><li><span class="eyebrow">Lista de espera</span></li>' + fila.map(function (f, n) {
-          return "<li><span>" + (n + 1) + ". " + U.esc(f.nome) + '</span><a href="' + U.wa(f.whatsapp) + '" target="_blank" rel="noopener">' + U.esc(U.fone(f.whatsapp)) + "</a></li>";
-        }).join("") + "</ul>" : "") +
-        '<div class="pcard__acoes"><button class="btn btn--peq" type="button" data-concluir="' + p.item_id + '">Venda concluída</button>' +
-        '<button class="btn btn--perigo btn--peq" type="button" data-cancelar="' + p.item_id + '" data-fila="' + fila.length + '" data-proximo="' + U.esc(fila[0] ? fila[0].nome : "") + '">Não deu certo</button></div></div>';
-    }).join("") : '<p class="muted">Nenhuma reserva no momento.</p>';
+    html += pessoas.length ? pessoas.map(cartaoPessoa).join("") : '<p class="muted">Nenhuma reserva no momento.</p>';
     html += "</section>";
+
+    var soltos = dados.itens.filter(function (i) { return (i.status === "reservado" || i.status === "vendido") && !pedidoDono(i.id); });
+    if (soltos.length) {
+      html += '<section class="grupo"><span class="eyebrow">Marcados sem pessoa (' + soltos.length + ")</span>" +
+        '<div class="pcard">' + soltos.map(function (i) {
+          return '<div class="pitem">' + thumb(i) + '<div class="pitem__info"><div class="pcard__titulo">' + U.esc(i.titulo) + '</div><div class="pcard__sub">' + ROTULO[i.status] + "</div></div>" +
+            '<button class="btn btn--sec btn--peq" type="button" data-fora-item="' + U.esc(i.id) + '">Dizer pra quem</button></div>';
+        }).join("") + "</div></section>";
+    }
 
     if (historico.length) {
       var rotulo = { concluido: "Vendido", recusado: "Oferta recusada", cancelado: "Desistiu", encerrado: "Encerrado" };
       html += '<details class="historico grupo"><summary>Histórico (' + historico.length + ")</summary>" +
         historico.slice().reverse().map(function (p) {
-          return '<div class="linha"><span>' + U.esc(p.item_titulo) + ' <span class="muted">· ' + U.esc(p.nome) + "</span></span><span class=\"muted\">" +
+          return '<div class="linha"><span>' + U.esc(p.item_titulo) + ' <span class="muted">· ' + U.esc(p.nome) + (p.tipo === "fora" ? " · por fora" : "") + "</span></span><span class=\"muted\">" +
             rotulo[p.status] + (p.valor ? " · " + U.reais(p.valor) : "") + "</span></div>";
         }).join("") + "</details>";
     }
@@ -257,9 +312,19 @@
     var b = e.target.closest("button");
     if (!b || b.disabled) return;
     var acao, extra, confirmar;
+    var grupo = function (k) { return agruparPessoas(dados.pedidos.filter(function (p) { return p.status === "ativo"; })).filter(function (g) { return g.chave === k; })[0]; };
+    if (b.hasAttribute("data-fora")) return abrirFora({});
+    if (b.dataset.foraItem) return abrirFora({ itens: [b.dataset.foraItem], status: itemPorId(b.dataset.foraItem).status });
+    if (b.dataset.foraPessoa) return abrirFora({ pessoa: b.dataset.foraPessoa });
+    if (b.dataset.contato) return editarContato(grupo(b.dataset.contato));
     if (b.dataset.aceitar) { acao = "aceitar_lance"; extra = { pedido_id: b.dataset.aceitar }; confirmar = "Aceitar essa oferta? O item fica reservado pra essa pessoa."; }
     else if (b.dataset.recusar) { acao = "recusar_lance"; extra = { pedido_id: b.dataset.recusar }; confirmar = "Recusar essa oferta? (Lembre de avisar a pessoa.)"; }
     else if (b.dataset.concluir) { acao = "concluir_venda"; extra = { item_id: b.dataset.concluir }; confirmar = "Marcar como vendido? O item aparece como vendido no site e a lista de espera é encerrada."; }
+    else if (b.dataset.concluirTodos) {
+      var g = grupo(b.dataset.concluirTodos);
+      acao = "concluir_venda"; extra = { item_ids: g.pedidos.map(function (p) { return p.item_id; }) };
+      confirmar = "Marcar os " + g.pedidos.length + " itens de " + g.nome + " como vendidos? Total: " + U.reais(somar(g.pedidos)) + ".";
+    }
     else if (b.dataset.cancelar) {
       acao = "cancelar_reserva"; extra = { item_id: b.dataset.cancelar };
       confirmar = Number(b.dataset.fila)
@@ -276,28 +341,140 @@
   });
 
   /* =========================================================
+     Reserva ou venda por fora do site
+     ========================================================= */
+  var dlgFora = $("#fora");
+  dlgFora.addEventListener("click", function (e) { if (e.target === dlgFora || e.target.closest("[data-fechar]")) dlgFora.close(); });
+
+  function camposContato(p) {
+    return '<label class="campo"><span>Nome</span><input name="nome" autocomplete="off" value="' + U.esc(p.nome || "") + '"></label>' +
+      '<label class="campo"><span>WhatsApp (opcional)</span><input name="whatsapp" type="tel" autocomplete="off" value="' + U.esc(p.whatsapp ? U.fone(p.whatsapp) : "") + '">' +
+      '<small class="campo__dica">Com DDD. Fora do Brasil? Comece com + e o código do país.</small></label>';
+  }
+  function enviarFora(f, acao, corpo, rotulo) {
+    var b = f.querySelector('[type="submit"]'), erro = $("#fora-msg");
+    erro.innerHTML = "";
+    b.disabled = true; b.innerHTML = '<span class="carregando">Salvando…</span>';
+    chamar(acao, corpo).then(function (r) {
+      if (!r.ok) throw new Error(r.erro);
+      dlgFora.close();
+      if (dlg.open) dlg.close();
+      return atualizar();
+    }).catch(function (err) {
+      erro.innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>";
+      b.disabled = false; b.textContent = rotulo;
+    });
+  }
+
+  // op: { itens: [ids já marcados], pessoa: chave de quem já está na lista, status }
+  function abrirFora(op) {
+    var f = $("#f-fora");
+    var pessoas = agruparPessoas(dados.pedidos.slice().reverse());
+    var livres = dados.itens.filter(function (i) { return !pedidoDono(i.id); });
+    var marcados = op.itens || [];
+    var atual = pessoas.filter(function (p) { return p.chave === op.pessoa; })[0] || {};
+    f.innerHTML = '<h2 id="fora-titulo" class="adm-sub" style="margin:0 0 4px;padding-right:40px">Reserva ou venda por fora</h2>' +
+      '<p class="dica" style="margin:0 0 4px">Marque um ou mais itens pra mesma pessoa.</p>' +
+      '<div class="campo"><span>Itens</span>' +
+      (livres.length > 6 ? '<input type="search" id="fora-busca" placeholder="Buscar item" aria-label="Buscar item" style="margin-bottom:8px">' : "") +
+      '<div class="escolha">' + (livres.length ? livres.map(function (i) {
+        var on = marcados.indexOf(i.id) >= 0;
+        return '<div class="escolha__item" data-titulo="' + U.esc(i.titulo.toLowerCase()) + '"><label><input type="checkbox" value="' + U.esc(i.id) + '"' + (on ? " checked" : "") + ">" + thumb(i) + "<span>" + U.esc(i.titulo) + "</span></label>" +
+          '<div class="prefixo"><input inputmode="numeric" autocomplete="off" aria-label="Valor combinado de ' + U.esc(i.titulo) + '" value="' + i.preco_atual.toLocaleString("pt-BR") + '"' + (on ? "" : " disabled") + "></div></div>";
+      }).join("") : '<p class="muted" style="padding:14px 16px;margin:0">Nenhum item livre.</p>') + "</div></div>" +
+      '<div class="pgrupo__total" id="fora-total"></div>' +
+      (pessoas.length ? '<label class="campo"><span>Pessoa</span><select name="pessoa"><option value="">Nova pessoa</option>' + pessoas.map(function (p) {
+        return '<option value="' + U.esc(p.chave) + '"' + (p.chave === op.pessoa ? " selected" : "") + ">" + U.esc(p.nome) + (p.whatsapp ? " · " + U.esc(U.fone(p.whatsapp)) : "") + "</option>";
+      }).join("") + "</select></label>" : "") +
+      camposContato(atual) +
+      '<div class="campo"><span>Situação</span><div class="segmentado" role="radiogroup" aria-label="Situação">' +
+      '<label><input type="radio" name="status" value="reservado"' + (op.status === "vendido" ? "" : " checked") + "><span>Reservado</span></label>" +
+      '<label><input type="radio" name="status" value="vendido"' + (op.status === "vendido" ? " checked" : "") + "><span>Já vendido</span></label></div></div>" +
+      '<div id="fora-msg" role="alert"></div>' +
+      '<div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button></div>';
+
+    var linhas = Array.prototype.slice.call(f.querySelectorAll(".escolha__item"));
+    function escolhidos() {
+      return linhas.filter(function (l) { return $("[type=checkbox]", l).checked; }).map(function (l) {
+        var v = $(".prefixo input", l).value;
+        return { id: $("[type=checkbox]", l).value, valor: v.trim() === "" ? "" : numero(v) || 0 };
+      });
+    }
+    function total() {
+      var e = escolhidos();
+      $("#fora-total").innerHTML = "<span>" + e.length + (e.length === 1 ? " item" : " itens") + "</span><span>" + U.reais(somar(e)) + "</span>";
+    }
+    linhas.forEach(function (l) {
+      var c = $("[type=checkbox]", l), v = $(".prefixo input", l);
+      c.addEventListener("change", function () { v.disabled = !c.checked; total(); });
+      v.addEventListener("input", mascaraReais);
+      v.addEventListener("input", total);
+    });
+    if ($("#fora-busca")) $("#fora-busca").addEventListener("input", function (e) {
+      var q = e.target.value.trim().toLowerCase();
+      linhas.forEach(function (l) { l.hidden = l.dataset.titulo.indexOf(q) < 0; });
+    });
+    if (f.pessoa) f.pessoa.addEventListener("change", function () {
+      var p = pessoas.filter(function (x) { return x.chave === f.pessoa.value; })[0] || {};
+      f.nome.value = p.nome || ""; f.whatsapp.value = p.whatsapp ? U.fone(p.whatsapp) : "";
+    });
+    U.mascaraFone(f.whatsapp);
+    total();
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      enviarFora(f, "registrar_fora", { itens: escolhidos(), nome: f.nome.value, whatsapp: f.whatsapp.value,
+        status: f.querySelector('[name="status"]:checked').value }, "Salvar");
+    };
+    dlgFora.showModal();
+  }
+
+  function editarContato(g) {
+    var f = $("#f-fora");
+    f.innerHTML = '<h2 id="fora-titulo" class="adm-sub" style="margin:0 0 4px;padding-right:40px">Editar contato</h2>' +
+      '<p class="dica" style="margin:0">Vale pra todas as reservas dessa pessoa. Se o WhatsApp for igual ao de outra pessoa da lista, as reservas se juntam.</p>' +
+      camposContato(g) + '<div id="fora-msg" role="alert"></div><div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button></div>';
+    U.mascaraFone(f.whatsapp);
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      enviarFora(f, "editar_contato", { pedido_ids: g.pedidos.map(function (p) { return p.id; }), nome: f.nome.value, whatsapp: f.whatsapp.value }, "Salvar");
+    };
+    dlgFora.showModal();
+  }
+
+  /* =========================================================
      Itens
      ========================================================= */
   var ROTULO = { disponivel: "Disponível", reservado: "Reservado", vendido: "Vendido", oculto: "Oculto" };
+  // Combinado fora do site: registrado como "fora" ou marcado à mão, sem pedido do site.
+  function porFora(i, dono) {
+    return (i.status === "reservado" || i.status === "vendido") && (!dono || dono.tipo === "fora");
+  }
   function renderItens() {
     var busca = $("#busca-adm").value.trim().toLowerCase();
     var st = $("#filtro-status").value;
     var conta = { disponivel: 0, reservado: 0, vendido: 0 }, total = 0;
     dados.itens.forEach(function (i) {
       if (conta[i.status] !== undefined) conta[i.status]++;
-      if (i.status === "vendido") total += i.preco_atual;
+      if (i.status !== "vendido") return;
+      // Venda sem pessoa registrada conta pelo preço do item.
+      var dono = pedidoDono(i.id);
+      total += dono ? Number(dono.valor) || 0 : i.preco_atual;
     });
-    // Só conta vendas de itens que ainda existem (excluir um item tira ele da conta).
-    var arrecadado = dados.pedidos.filter(function (p) { return p.status === "concluido" && itemPorId(p.item_id); }).reduce(function (s, p) { return s + (Number(p.valor) || 0); }, 0);
     $("#resumo").innerHTML = "<span><b>" + conta.disponivel + "</b> disponíveis</span><span><b>" + conta.reservado + "</b> reservados</span><span><b>" +
-      conta.vendido + "</b> vendidos</span><span><b>" + U.reais(arrecadado || total) + "</b> vendido até agora</span>";
+      conta.vendido + "</b> vendidos</span><span><b>" + U.reais(total) + "</b> vendido até agora</span>";
     var lista = dados.itens.filter(function (i) {
-      return (!st || i.status === st) && (!busca || i.titulo.toLowerCase().indexOf(busca) >= 0);
+      var dono = pedidoDono(i.id);
+      return (!st || i.status === st || (st === "fora" && porFora(i, dono))) && (!busca || i.titulo.toLowerCase().indexOf(busca) >= 0);
     });
     $("#lista-itens").innerHTML = lista.length ? lista.map(function (i) {
+      var dono = pedidoDono(i.id);
+      var sub = [ROTULO[i.status]];
+      if (dono && (i.status === "reservado" || i.status === "vendido")) sub.push(dono.nome);
+      if (porFora(i, dono)) sub.push("por fora");
+      sub.push(i.categoria);
       return '<button type="button" class="irow" data-editar="' + U.esc(i.id) + '">' +
         (i.fotos[0] ? '<img src="' + U.esc(i.fotos[0]) + '" alt="">' : '<span class="ph"></span>') +
-        '<div><div class="irow__titulo">' + U.esc(i.titulo) + '</div><div class="irow__sub">' + ROTULO[i.status] + " · " + U.esc(i.categoria) + "</div></div>" +
+        '<div><div class="irow__titulo">' + U.esc(i.titulo) + '</div><div class="irow__sub">' + U.esc(sub.join(" · ")) + "</div></div>" +
         '<div class="irow__preco">' + U.reais(i.preco) + "</div></button>";
     }).join("") : '<p class="muted">Nenhum item.</p>';
   }
@@ -335,9 +512,10 @@
       '<div class="campos-2"><label class="campo"><span>Quanto paguei</span><div class="prefixo"><input name="preco_pago" inputmode="numeric" autocomplete="off" value="' + (Number(it.preco_pago) ? Number(it.preco_pago).toLocaleString("pt-BR") : "") + '"></div></label>' +
       '<label class="campo"><span>Quando comprei</span><input name="quando_comprou" placeholder="Ex.: 2022" autocomplete="off" value="' + U.esc(it.quando_comprou || "") + '"></label></div>' +
       '<label class="campo"><span>Descrição</span><textarea name="descricao" rows="5">' + U.esc(it.descricao) + "</textarea></label>" +
-      '<p class="dica">Reservas e vendas é melhor mudar pela aba Pedidos, que cuida da lista de espera. Use "Oculto" pra tirar um item do site sem apagar.</p>' +
+      '<p class="dica">Use "Oculto" pra tirar um item do site sem apagar.</p>' +
       '<div id="e-msg" role="alert"></div>' +
       '<div class="acoes"><button class="btn btn--bloco" type="submit">Salvar</button><a class="btn btn--sec btn--bloco" href="./#item-' + encodeURIComponent(it.id) + '" target="_blank" rel="noopener">Ver no site ↗</a></div>' +
+      (pedidoDono(it.id) ? "" : '<button class="btn btn--sec btn--bloco" type="button" data-por-fora style="margin-top:10px">Reservar ou vender por fora</button>') +
       '<button class="btn-excluir" type="button" data-excluir>Excluir item</button>';
 
     function renderEFotos() {
@@ -387,6 +565,7 @@
         $("#e-msg").innerHTML = '<div class="aviso aviso--erro">' + U.esc(err.message) + "</div>"; b.disabled = false; b.textContent = "Salvar";
       });
     };
+    if (f.querySelector("[data-por-fora]")) f.querySelector("[data-por-fora]").onclick = function () { abrirFora({ itens: [it.id], status: it.status }); };
     f.querySelector("[data-excluir]").onclick = function () {
       if (!confirm("Excluir “" + it.titulo + "” de vez?\n\nO item sai do site e da planilha, as fotos vão pra lixeira do Drive e pedidos em aberto desse item são encerrados. Não dá pra desfazer pelo painel.")) return;
       this.disabled = true;

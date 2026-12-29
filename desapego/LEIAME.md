@@ -71,9 +71,10 @@ Dica: no celular, abra o painel no Safari → Compartilhar → **Adicionar à Te
 **Cadastrar um item:** Painel → *Novo item* → tire as fotos → preencha título, marca, estado, categoria, tamanho, preço, quanto pagou, quando comprou e descrição → *Publicar no site*.
 
 **Quando chegar aviso no Telegram:**
-- 🛍️ **Compra**: o item já está reservado. Chame a pessoa pelo link do WhatsApp. Se der certo, toque em *Venda concluída* (aba Pedidos). Se não der, toque em *Não deu certo*.
+- 🛍️ **Compra**: o item já está reservado. Chame a pessoa pelo link do WhatsApp. Se der certo, toque em *Vendido* (aba Pedidos). Se não der, toque em *Não deu certo*.
 - 💬 **Oferta**: o item continua disponível. Na aba Pedidos, toque em *Aceitar e reservar* ou *Recusar*. As ofertas abaixo de 60% do preço são bloqueadas sozinhas, e a pessoa não fica sabendo do limite.
 - ⏳ **Lista de espera**: é só um aviso. Se você tocar em *Não deu certo* numa reserva, ela passa pra primeira pessoa da fila, e você recebe o contato dela no Telegram.
+- 🤝 **Por fora do site**: na aba Pedidos, toque em *+ Reserva ou venda por fora do site*, marque um ou mais itens, ajuste os valores e diga pra quem. As reservas ficam agrupadas por pessoa (mesmo WhatsApp), com o total e uma mensagem só.
 
 **Baixar preços:** na aba *Preços*, um desconto geral (ex.: 20%) vale pra todos os itens, com o preço antigo riscado. Pra mudar um item só, use a aba *Itens*.
 

@@ -118,6 +118,8 @@ function doPost(e) {
       recusar_lance: recusarLance_,
       concluir_venda: concluirVenda_,
       cancelar_reserva: cancelarReserva_,
+      registrar_fora: registrarFora_,
+      editar_contato: editarContato_,
       salvar_config: salvarConfig_,
       categorias: () => ({ ok: true, categorias: CATEGORIAS })
     };
@@ -442,7 +444,20 @@ function salvarItem_(b) {
     mud.fotos = ids.join(',');
   }
   atualizar_(ABA_ITENS, it._linha, mud);
+  if (mud.status && mud.status !== it.status) acompanharStatus_(it.id, mud.status);
   return { ok: true };
+}
+
+// Quando o status muda direto na edição do item, os pedidos dele acompanham.
+function acompanharStatus_(itemId, status) {
+  const troca = {
+    disponivel: { ativo: 'cancelado', concluido: 'cancelado' },
+    reservado: { concluido: 'ativo' },
+    vendido: { ativo: 'concluido', na_fila: 'encerrado', pendente: 'encerrado' }
+  }[status];
+  if (!troca) return;
+  ler_(ABA_PEDIDOS).filter(p => String(p.item_id) === String(itemId) && troca[p.status])
+    .forEach(p => atualizar_(ABA_PEDIDOS, p._linha, { status: troca[p.status] }));
 }
 
 function excluirItem_(b) {
@@ -477,12 +492,61 @@ function recusarLance_(b) {
 }
 
 function concluirVenda_(b) {
-  const it = acharItem_(b.item_id);
+  (b.item_ids || [b.item_id]).map(acharItem_).forEach(concluirItem_);
+  return { ok: true };
+}
+
+function concluirItem_(it) {
   ler_(ABA_PEDIDOS).filter(p => String(p.item_id) === String(it.id)).forEach(p => {
     if (p.status === 'ativo') atualizar_(ABA_PEDIDOS, p._linha, { status: 'concluido' });
     else if (p.status === 'na_fila' || p.status === 'pendente') atualizar_(ABA_PEDIDOS, p._linha, { status: 'encerrado' });
   });
   atualizar_(ABA_ITENS, it._linha, { status: 'vendido' });
+}
+
+/** Contato digitado no painel: o WhatsApp é opcional. */
+function contatoPainel_(b) {
+  const nome = String(b.nome || '').trim().slice(0, 80);
+  const bruto = String(b.whatsapp || '').trim();
+  const whats = bruto ? normalizarFone_(bruto) : '';
+  if (nome.length < 2) throw new Error('Coloque o nome da pessoa.');
+  if (whats === null) throw new Error('Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.');
+  return { nome: nome, whatsapp: whats };
+}
+
+/** Reserva ou venda combinada fora do site: um ou mais itens pra mesma pessoa. */
+function registrarFora_(b) {
+  const pessoa = contatoPainel_(b);
+  const vendido = b.status === 'vendido';
+  const pedidos = ler_(ABA_PEDIDOS);
+  const desc = configPublica_().desconto_percent;
+  const vistos = {};
+  const lista = (b.itens || []).filter(x => x && !vistos[x.id] && (vistos[x.id] = true));
+  if (!lista.length) throw new Error('Escolha pelo menos um item.');
+  const todos = ler_(ABA_ITENS);
+  // Confere tudo antes de gravar qualquer coisa.
+  const prontos = lista.map(x => {
+    const it = todos.filter(i => String(i.id) === String(x.id))[0];
+    if (!it) throw new Error('Item não encontrado.');
+    if (pedidos.some(p => String(p.item_id) === String(it.id) && (p.status === 'ativo' || (p.status === 'concluido' && it.status === 'vendido')))) {
+      throw new Error('"' + it.titulo + '" já está com outra pessoa. Cancele a reserva atual primeiro.');
+    }
+    const semValor = x.valor === undefined || x.valor === null || x.valor === '';
+    return { it: it, valor: semValor ? precoAtual_(it, desc) : Math.max(0, Math.round(Number(x.valor) || 0)) };
+  });
+  prontos.forEach(x => {
+    novoPedido_(x.it, 'fora', { nome: pessoa.nome, whatsapp: pessoa.whatsapp, email: '' }, x.valor, 'ativo');
+    if (vendido) concluirItem_(x.it);
+    else atualizar_(ABA_ITENS, x.it._linha, { status: 'reservado' });
+  });
+  return { ok: true };
+}
+
+function editarContato_(b) {
+  const pessoa = contatoPainel_(b);
+  const ids = (b.pedido_ids || []).map(String);
+  ler_(ABA_PEDIDOS).filter(p => ids.indexOf(String(p.id)) >= 0)
+    .forEach(p => atualizar_(ABA_PEDIDOS, p._linha, { nome: pessoa.nome, whatsapp: pessoa.whatsapp }));
   return { ok: true };
 }
 

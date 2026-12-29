@@ -63,9 +63,22 @@
     if (!window.DU.normalizarFone(b.whatsapp)) return "Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.";
     return null;
   }
+  function contato(b) {
+    if (String(b.nome || "").trim().length < 2) return "Coloque o nome da pessoa.";
+    if (String(b.whatsapp || "").trim() && !window.DU.normalizarFone(b.whatsapp)) return "Confira o número de WhatsApp. Se for de fora do Brasil, comece com + e o código do país.";
+    return null;
+  }
+  function concluir(d, it) {
+    d.pedidos.forEach(function (p) {
+      if (p.item_id !== it.id) return;
+      if (p.status === "ativo") p.status = "concluido";
+      else if (p.status === "na_fila" || p.status === "pendente") p.status = "encerrado";
+    });
+    it.status = "vendido";
+  }
   function pedido(d, it, tipo, b, valor, status) {
-    var p = { id: "p" + Date.now(), criado_em: new Date().toISOString(), item_id: it.id, item_titulo: it.titulo, tipo: tipo,
-      nome: String(b.nome).trim(), whatsapp: window.DU.normalizarFone(b.whatsapp), email: b.email || "", valor: valor, status: status };
+    var p = { id: "p" + Date.now() + "-" + d.pedidos.length, criado_em: new Date().toISOString(), item_id: it.id, item_titulo: it.titulo, tipo: tipo,
+      nome: String(b.nome).trim(), whatsapp: window.DU.normalizarFone(b.whatsapp) || "", email: b.email || "", valor: valor, status: status };
     d.pedidos.push(p); return p;
   }
 
@@ -114,12 +127,18 @@
       return atraso({ ok: true });
     },
     salvar_item: function (b) {
-      var d = db(), it = item(d, b.id);
+      var d = db(), it = item(d, b.id), antes = it.status;
       Object.keys(b.mudancas || {}).forEach(function (k) { it[k] = k === "preco" ? Math.round(Number(b.mudancas[k]) || 0) : b.mudancas[k]; });
       if (b.fotos) {
         if (!b.fotos.length) return atraso(erro("Deixe pelo menos uma foto."));
         it.fotos = b.fotos.slice(0, 8).map(function (x) { return x.id || x.data; });
       }
+      var troca = it.status !== antes && {
+        disponivel: { ativo: "cancelado", concluido: "cancelado" },
+        reservado: { concluido: "ativo" },
+        vendido: { ativo: "concluido", na_fila: "encerrado", pendente: "encerrado" }
+      }[it.status];
+      if (troca) d.pedidos.forEach(function (p) { if (p.item_id === it.id && troca[p.status]) p.status = troca[p.status]; });
       salvar(d); return atraso({ ok: true });
     },
     excluir_item: function (b) {
@@ -138,13 +157,33 @@
       salvar(d); return atraso({ ok: true });
     },
     concluir_venda: function (b) {
-      var d = db(), it = item(d, b.item_id);
-      d.pedidos.forEach(function (p) {
-        if (p.item_id !== it.id) return;
-        if (p.status === "ativo") p.status = "concluido";
-        else if (p.status === "na_fila" || p.status === "pendente") p.status = "encerrado";
+      var d = db();
+      (b.item_ids || [b.item_id]).forEach(function (id) { concluir(d, item(d, id)); });
+      salvar(d); return atraso({ ok: true });
+    },
+    registrar_fora: function (b) {
+      var d = db(), e = contato(b);
+      if (e) return atraso(erro(e));
+      if (!(b.itens || []).length) return atraso(erro("Escolha pelo menos um item."));
+      var preso = b.itens.filter(function (x) {
+        return d.pedidos.some(function (p) { return p.item_id === x.id && (p.status === "ativo" || (p.status === "concluido" && item(d, x.id).status === "vendido")); });
+      })[0];
+      if (preso) return atraso(erro('"' + item(d, preso.id).titulo + '" já está com outra pessoa. Cancele a reserva atual primeiro.'));
+      b.itens.forEach(function (x) {
+        var it = item(d, x.id);
+        pedido(d, it, "fora", b, x.valor === "" || x.valor == null ? precoAtual(it, d) : x.valor, "ativo");
+        it.status = "reservado";
+        if (b.status === "vendido") concluir(d, it);
       });
-      it.status = "vendido"; salvar(d); return atraso({ ok: true });
+      salvar(d); return atraso({ ok: true });
+    },
+    editar_contato: function (b) {
+      var d = db(), e = contato(b);
+      if (e) return atraso(erro(e));
+      d.pedidos.forEach(function (p) {
+        if (b.pedido_ids.indexOf(p.id) >= 0) { p.nome = b.nome.trim(); p.whatsapp = window.DU.normalizarFone(b.whatsapp) || ""; }
+      });
+      salvar(d); return atraso({ ok: true });
     },
     cancelar_reserva: function (b) {
       var d = db(), it = item(d, b.item_id);
