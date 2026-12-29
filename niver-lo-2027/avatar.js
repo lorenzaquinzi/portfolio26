@@ -205,7 +205,7 @@ const POSES = [
   { n: 'Poderosa', l: HIP, r: HIP },
   { n: 'Tchauzinho', l: HIP, r: UP },
   { n: 'Uhul', l: UP, r: UP },
-  { n: 'Balão', l: HIP, r: HOLD, back: (c, x, y) => { line(`M${x} ${y}C${x - 3} 40 ${x + 3} 30 ${x} 14`, INK); part(`M${x} 16C${x - 13} 7 ${x - 12} -14 ${x} -14C${x + 12} -14 ${x + 13} 7 ${x} 16Z`, c); line(`M${x - 5} -6L${x - 6} 0`, '#ffffff', 2); } },
+  { n: 'Balão', l: HIP, r: HOLD, back: (c, x, y) => { for (let j = 14; j <= y; j++) dot(Math.round(x + Math.sin((j - 14) / 8)), j, INK); part(`M${x} 16C${x - 13} 7 ${x - 12} -14 ${x} -14C${x + 12} -14 ${x + 13} 7 ${x} 16Z`, c); line(`M${x - 5} -6L${x - 6} 0`, '#ffffff', 2); } },
   { n: 'Celular de flip', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x - 3} ${y - 14}L${x + 4} ${y - 14}L${x + 4} ${y}L${x - 3} ${y}Z`, c); part(`M${x - 2} ${y - 13}L${x + 3} ${y - 13}L${x + 3} ${y - 7}L${x - 2} ${y - 7}Z`, '#a8f0ff', { flat: 1 }); line(`M${x + 3} ${y - 15}L${x + 3} ${y - 19}`, INK); } },
   { n: 'Drink', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x - 5} ${y - 13}L${x + 6} ${y - 13}L${x + 3} ${y}L${x - 2} ${y}Z`, c); line(`M${x} ${y - 12}L${x + 5} ${y - 20}`, '#ff2f92', 2); } },
   { n: 'Presente', l: FRONT, r: FRONT, front: 1, item: c => { part('M44 74L66 74L66 90L44 90Z', c); line('M55 75L55 89M45 80L65 80', '#ffffff', 2); part(circ(51, 71, 3) + circ(59, 71, 3), '#ffffff'); } },
@@ -222,8 +222,8 @@ const POSES = [
     part(`M${x} ${y - 18}C${x - 9} ${y - 22} ${x - 8} ${y - 41} ${x} ${y - 41}C${x + 8} ${y - 41} ${x + 9} ${y - 22} ${x} ${y - 18}Z`, '#ffffff', { out: mix(c, INK, .5), flat: 1, pat: (X, Y) => X % 3 === 0 || Y % 3 === 0 ? '#b9b3cc' : null });
     part(circ(x + 10, y - 8, 4), '#d8f03a'); line(`M${x + 8} ${y - 10}C${x + 10} ${y - 8} ${x + 10} ${y - 7} ${x + 9} ${y - 5}`, '#ffffff');
   } },
-  { n: 'Bola de futebol', l: POCKET, r: CARRY, item: (c, x, y) => { const X = x + 1, Y = y - 4; part(circ(X, Y, 9), '#ffffff', { pat: (a, b) => { const p = a - X, q = b - Y; return p * p + q * q < 8 || [[0, -8], [7, -2], [5, 6], [-5, 6], [-7, -2]].some(([i, j]) => (p - i) ** 2 + (q - j) ** 2 < 6) ? INK : null; } }); } },
-  { n: 'Bola de basquete', l: POCKET, r: CARRY, item: (c, x, y) => { const X = x + 1, Y = y - 4; part(circ(X, Y, 9), '#f0802a', { pat: (a, b) => { const p = a - Math.round(X), q = b - Math.round(Y); return p === 0 || q === 0 || Math.round(Math.hypot(p - 11, q)) === 8 || Math.round(Math.hypot(p + 11, q)) === 8 ? '#5c2410' : null; } }); } },
+  { n: 'Bola de futebol', l: POCKET, r: CARRY, hidden: 1, item: (c, x, y) => { const X = x + 1, Y = y - 4; part(circ(X, Y, 9), '#ffffff', { pat: (a, b) => { const p = a - X, q = b - Y; return p * p + q * q < 8 || [[0, -8], [7, -2], [5, 6], [-5, 6], [-7, -2]].some(([i, j]) => (p - i) ** 2 + (q - j) ** 2 < 6) ? INK : null; } }); } },
+  { n: 'Bola de basquete', l: POCKET, r: CARRY, hidden: 1, item: (c, x, y) => { const X = x + 1, Y = y - 4; part(circ(X, Y, 9), '#f0802a', { pat: (a, b) => { const p = a - Math.round(X), q = b - Math.round(Y); return p === 0 || q === 0 || Math.round(Math.hypot(p - 11, q)) === 8 || Math.round(Math.hypot(p + 11, q)) === 8 ? '#5c2410' : null; } }); } },
 ];
 
 export const PARTS = {
@@ -317,7 +317,7 @@ function doll(a) {
   HAIR[a.hair][2]?.(hc);
   GLASSES[a.glasses][1]?.();
   if (a.hat) HATS[a.hat][1](COLORS[a.hatColor]);
-  if (pose.item) { pose.item(ic, r[1], r[2]); if (!pose.front) part(circ(r[1], r[2], 3), skin); else arms.forEach(([, x, y], i) => part(circ(x + (i ? 5 : -5), y, 3), skin)); }
+  if (pose.item) { pose.item(ic, r[1], r[2]); if (pose.hidden) { /* a bola cobre a mão */ } else if (!pose.front) part(circ(r[1], r[2], 3), skin); else arms.forEach(([, x, y], i) => part(circ(x + (i ? 5 : -5), y, 3), skin)); }
 }
 
 const cache = new Map();
