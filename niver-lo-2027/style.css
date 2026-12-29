@@ -63,11 +63,11 @@ h2 { font:400 32px/1 var(--pixel); }
 
 @media (max-width:900px) {
   header { flex-wrap:wrap; padding:18px 16px 4px; gap:12px 16px; }
-  h1 { flex-basis:100%; }
-  .invite { flex:1; }
+  h1 { flex-basis:100%; text-align:center; }
+  .invite { flex:1; text-align:center; }
 }
 @media (max-width:760px) {
-  h1 { font-size:clamp(48px,16vw,72px); text-align:center; }
+  h1 { font-size:clamp(48px,16vw,72px); }
   .invite { flex-basis:100%; padding:12px 16px; font-size:29px; } #when { font-size:38px; } #address { font-size:12px; }
   .act { flex-basis:100%; } #count { align-self:center; }
   #open { position:fixed; z-index:2; left:16px; right:16px; bottom:calc(14px + env(safe-area-inset-bottom)); }
