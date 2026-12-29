@@ -26,7 +26,7 @@ async function refresh() {
   const guests = [...await listGuests(), ...fakeGuests(demo)];
   scene.setGuests(guests);
   const n = guests.length;
-  $('count').textContent = n === 0 ? 'Ninguém confirmou ainda' : n === 1 ? '1 pessoa confirmada' : `${n} pessoas confirmadas`;
+  $('count').textContent = n === 1 ? '1 pessoa confirmada' : `${n} pessoas confirmadas`;
 }
 function buttonText() { $('open').textContent = editHost ? 'Montar minha doll' : mine() ? 'Mudar RSVP' : 'RSVP'; }
 
@@ -89,6 +89,6 @@ buttonText();
 await document.fonts.load('400 34px "Jersey 10"').catch(() => {});
 host = await loadHost();
 showHost();
-const poll = () => refresh().catch(() => { $('count').textContent ||= 'Não consegui carregar a lista'; });
+const poll = () => refresh().catch(() => { if ($('count').textContent === 'Contando...') $('count').textContent = 'Não consegui carregar a lista'; });
 await poll();
 setInterval(() => { if (!document.hidden) poll(); }, POLL);
