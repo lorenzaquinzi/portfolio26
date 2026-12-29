@@ -59,7 +59,7 @@ function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); 
 $('open').onclick = () => {
   const me = editHost ? host : mine();
   if (me) { $('name').value = me.name; avatar = Object.keys(me.avatar ?? {}).length ? normalize(me.avatar) : avatar; }
-  $('dlgTitle').textContent = editHost ? 'Sua doll' : 'Entra na foto';
+  $('dlgTitle').textContent = editHost ? 'Sua doll' : 'Entrar na foto';
   $('yes').textContent = editHost ? 'Salvar' : 'Eu vou!';
   $('no').hidden = editHost;
   $('err').textContent = ''; builder();
