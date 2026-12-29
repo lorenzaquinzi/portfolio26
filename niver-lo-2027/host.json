@@ -1,0 +1,24 @@
+{
+ "name": "Lorenza",
+ "avatar": {
+  "skin": 1,
+  "body": 1,
+  "hair": 14,
+  "hairColor": 9,
+  "eyes": 4,
+  "iris": 0,
+  "mouth": 3,
+  "tattoo": 3,
+  "beard": 0,
+  "glasses": 0,
+  "hat": 0,
+  "hatColor": 0,
+  "top": 11,
+  "topColor": 9,
+  "bottom": 9,
+  "bottomColor": 11,
+  "shoes": 0,
+  "pose": 4,
+  "itemColor": 7
+ }
+}
