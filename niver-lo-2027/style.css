@@ -85,3 +85,4 @@ h2 { font:400 32px/1 var(--pixel); }
 }
 @media (prefers-reduced-motion:reduce) { .arrive,#count { animation:none; } #toast { transition:none; } }
 @media (min-width:761px) { .invite p { white-space:nowrap; } }
+@media (max-width:760px) { #toast { z-index:3; bottom:calc(100px + env(safe-area-inset-bottom)); } #toast:not(.on) { transform:translate(-50%,260%); } }
