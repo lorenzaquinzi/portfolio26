@@ -20,7 +20,8 @@ function fakeGuests(n) {
 
 function showHost() {
   scene.setHost(host);
-  $('title').textContent = document.title = PARTY.title(host.name);
+  document.title = PARTY.title(host.name);
+  $('title').textContent = document.title.replace(' ', '\n'); // sempre em duas linhas
 }
 async function refresh() {
   const guests = [...await listGuests(), ...fakeGuests(demo)];
@@ -31,14 +32,15 @@ async function refresh() {
 function buttonText() { $('open').textContent = editHost ? 'Montar minha doll' : mine() ? 'Mudar RSVP' : 'RSVP'; }
 
 function preview() { $('preview').innerHTML = drawAvatar(avatar, $('name').value.trim(), editHost); }
+const tone = c => parseInt(c.slice(1, 3), 16) + parseInt(c.slice(3, 5), 16);
 function builder() {
   const keys = Object.keys(PARTS).filter(k => !PARTS[k].sub);
   $('cats').innerHTML = keys.map(k => `<button type="button" data-cat="${k}" aria-pressed="${k === cat}">${PARTS[k].label}</button>`).join('');
-  const swatches = k => `<div class="colors" role="group" aria-label="${PARTS[k].label}">${PARTS[k].colors.map((c, i) =>
+  const swatches = k => `<div class="colors" role="group" aria-label="${PARTS[k].label}">${PARTS[k].colors.map((c, i) => [c, i]).sort((a, b) => PARTS[k].byTone ? tone(b[0]) - tone(a[0]) : 0).map(([c, i]) =>
     `<button type="button" data-k="${k}" data-i="${i}" style="--c:${c}" aria-label="${PARTS[k].label} ${i + 1}" aria-pressed="${avatar[k] === i}"></button>`).join('')}</div>`;
   const p = PARTS[cat], showColor = p.color && (!p.colorIf || p.colorIf.includes(avatar[cat]));
   $('opts').innerHTML = (p.colors ? swatches(cat) : '') + (showColor ? swatches(p.color) : '') + (p.names ? `<div class="grid">${p.names.map((n, i) =>
-    `<button type="button" data-k="${cat}" data-i="${i}" aria-label="${n}" title="${n}" aria-pressed="${avatar[cat] === i}"><svg viewBox="${p.box ?? '65 5 170 190'}">${drawAvatar({ ...avatar, ...(cat === 'pose' ? {} : { pose: 0 }), ...(['hair', 'eyes', 'mouth', 'beard', 'glasses'].includes(cat) ? { hat: 0 } : {}), ...(cat === 'tattoo' ? { top: 3 } : {}), ...(cat === 'bottom' ? { top: avatar.top > 8 ? 0 : avatar.top } : {}), [cat]: i })}</svg></button>`).join('')}</div>` : '');
+    `<button type="button" data-k="${cat}" data-i="${i}" aria-label="${n}" title="${n}" aria-pressed="${avatar[cat] === i}"><svg viewBox="${p.box ?? '65 5 170 190'}">${drawAvatar({ ...avatar, ...(cat === 'pose' ? {} : { pose: 0 }), ...(['pose', 'extra'].includes(cat) ? {} : { extra: 0 }), ...(['hair', 'eyes', 'mouth', 'beard', 'glasses'].includes(cat) ? { hat: 0 } : {}), ...(cat === 'tattoo' ? { top: 3 } : {}), ...(cat === 'bottom' ? { top: [0, 1, 2, 3, 4, 5].includes(avatar.top) ? avatar.top : 0 } : {}), [cat]: i })}</svg></button>`).join('')}</div>` : '');
   preview();
 }
 function redraw(sel) { // mantém rolagem e foco ao redesenhar
