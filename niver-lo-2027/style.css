@@ -75,7 +75,7 @@ h2 { font:400 32px/1 var(--pixel); }
   .invite { flex-basis:100%; padding:12px 16px; font-size:29px; } #when { font-size:38px; } #address { font-size:12px; }
   .act { flex-basis:100%; } #count { align-self:center; }
   #open { position:fixed; z-index:2; left:16px; right:16px; bottom:calc(14px + env(safe-area-inset-bottom)); }
-  main { padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
+  main { padding-bottom:calc(98px + env(safe-area-inset-bottom)); } /* botão (74) + distância da borda (14) + folga */
   dialog { width:100vw; height:100dvh; border:0; box-shadow:none; padding:0; }
   form { display:flex; flex-direction:column; }
   .stage { flex:0 0 26dvh; flex-direction:row; padding:6px 14px; margin:0; }
