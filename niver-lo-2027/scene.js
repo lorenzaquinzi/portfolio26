@@ -1,5 +1,5 @@
 // A foto da turma: aniversariante no meio, convidados em volta, câmera que se afasta.
-import { drawAvatar, drawGhost, tag, CX, FEET } from './avatar.js';
+import { drawAvatar, drawGhost, bounds, tag, CX, FEET } from './avatar.js';
 const DX = 200, DY = 255, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -68,7 +68,16 @@ export function createScene(svg) {
     els.sort((p, q) => p._y - q._y).forEach((el, i) => { if (svg.children[i] !== el) svg.insertBefore(el, svg.children[i] ?? null); });
 
     let x0 = -150, x1 = 150, y0 = FEET * (1 - HOST) + 5, y1 = FEET + 12;
-    for (const p of pos) { x0 = Math.min(x0, p.x - 112); x1 = Math.max(x1, p.x + 112); y0 = Math.min(y0, p.y + 10); y1 = Math.max(y1, p.y + FEET + 12); }
+    // enquadra o desenho inteiro de cada um, com folga para o fantasma flutuar (20px no style.css)
+    const frame = (p, x, y, scale, ghost) => {
+      const b = bounds(p.avatar, ghost), top = y + FEET * (1 - scale) + b.top * scale - (ghost ? 20 : 0);
+      x0 = Math.min(x0, x + b.left * scale - 6); x1 = Math.max(x1, x + b.right * scale + 6); y0 = Math.min(y0, top - 6);
+    };
+    frame(host, 0, 0, HOST, false);
+    pos.forEach((p, i) => {
+      x0 = Math.min(x0, p.x - 112); x1 = Math.max(x1, p.x + 112); y0 = Math.min(y0, p.y + 10); y1 = Math.max(y1, p.y + FEET + 12);
+      frame(guests[i], p.x, p.y, 1, guests[i].going === false);
+    });
     zoom([x0, y0, x1 - x0, y1 - y0], animate && !calm.matches);
   }
   function zoom(to, animate) {

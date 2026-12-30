@@ -318,7 +318,7 @@ const POSES = [
   { n: 'Microfone', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x - 2} ${y + 5}L${x - 1} ${y - 9}L${x + 2} ${y - 9}L${x + 3} ${y + 5}Z`, c); part(circ(x, y - 13, 5), '#c9c6d6', { pat: (a, b) => (a + b) & 1 ? '#8f8a99' : null }); } },
   { n: 'Prancha de surfe', l: POCKET, r: DOWN, item: (c, x) => { part(`M${x + 5} 34C${x + 17} 56 ${x + 17} 150 ${x + 5} 184C${x - 7} 150 ${x - 7} 56 ${x + 5} 34Z`, c); line(`M${x + 5} 40L${x + 5} 178`, '#ffffff', 2); part(`M${x - 3} 117L${x + 13} 105L${x + 13} 113L${x - 3} 125Z`, contrast(c), { out: false, flat: 1 }); } },
   { n: 'Bola de vôlei', l: POCKET, r: CARRY, hidden: 1, item: (c, x, y) => { const X = Math.round(x) + 1, Y = Math.round(y) - 4; part(circ(X, Y, 9), '#ffffff', { pat: (a, b) => { const p = a - X, q = b - Y, t = (Math.atan2(q, p) + Math.PI) / (Math.PI * 2 / 3), k = Math.floor(t + Math.hypot(p, q) * .05) % 3; return Math.abs((t + Math.hypot(p, q) * .05) % 1) < .12 ? '#2b4fd0' : k === 0 ? '#ffe03a' : k === 1 ? '#7fb8ff' : null; } }); } },
-  { n: 'Beach tennis', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x} ${y + 6}L${x} ${y - 10}`, INK, { w: 4 }); part(`M${x - 3} ${y - 9}C${x - 14} ${y - 18} ${x - 12} ${y - 36} ${x} ${y - 36}C${x + 12} ${y - 36} ${x + 14} ${y - 18} ${x + 3} ${y - 9}Z`, c, { pat: (a, b) => { const p = Math.abs(a - Math.round(x)), q = b - Math.round(y); return p < 8 && p % 3 === 0 && q < -16 && q > -32 && q % 3 === 0 ? INK : null; } }); part(circ(x + 14, y - 4, 4), '#ff8a1f'); } },
+  { n: 'Beach tennis', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x} ${y + 6}L${x} ${y - 10}`, INK, { w: 4 }); part(`M${x - 3} ${y - 9}C${x - 14} ${y - 18} ${x - 12} ${y - 36} ${x} ${y - 36}C${x + 12} ${y - 36} ${x + 14} ${y - 18} ${x + 3} ${y - 9}Z`, c, { pat: (a, b) => { const p = Math.abs(a - Math.round(x)), q = b - Math.round(y); return p < 8 && p % 3 === 0 && q < -16 && q > -32 && q % 3 === 0 ? INK : null; } }); part(circ(Math.min(x + 14, 109), y - 4, 4), '#ff8a1f'); } },
   { n: 'Pompons', l: UP, r: UP, pom: 1 },
   { n: 'Pizza', l: HIP, r: HOLD, item: (c, x, y) => { part(`M${x - 9} ${y - 16}L${x + 10} ${y - 16}L${x} ${y + 3}Z`, '#ffd23a'); part(`M${x - 10} ${y - 19}L${x + 11} ${y - 19}L${x + 11} ${y - 14}L${x - 10} ${y - 14}Z`, '#c98350'); for (const [a, b] of [[-3, -10], [4, -11], [0, -5]]) part(circ(x + a, y + b, 2), '#e3202f', { flat: 1 }); } },
   { n: 'Paz e amor', l: HIP, r: UP, peace: 1 },
@@ -392,7 +392,11 @@ function render(draw) {
   buf = new Uint8ClampedArray(W * H * 4); draw();
   small.getContext('2d').putImageData(new ImageData(buf, W, H), 0, 0);
   const g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, W * 2, H * 2); g.drawImage(small, 0, 0, W * 2, H * 2);
-  return big.toDataURL();
+  // área realmente pintada, para a cena não cortar balão, chapéu nem raquete
+  let x0 = W, x1 = 0, y0 = H;
+  for (let i = 3; i < buf.length; i += 4) if (buf[i]) { const p = i >> 2, x = p % W; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, Math.floor(p / W)); }
+  const url = big.toDataURL();
+  return { url, left: x0 * U - CX, right: x1 * U - CX, top: y0 * U };
 }
 const wx2 = (x, y, k) => { wide = k; const v = Math.round(wx(x, y)); wide = 1; return v; };
 function doll(a) {
@@ -460,7 +464,7 @@ function memo(key, make) {
   if (!cache.has(key)) { if (cache.size > 600) cache.clear(); cache.set(key, make()); }
   return cache.get(key);
 }
-const img = href => `<image href="${href}" width="${DOLL_W}" height="${DOLL_H}" class="px"/>`;
+const img = ({ url }) => `<image href="${url}" width="${DOLL_W}" height="${DOLL_H}" class="px"/>`;
 
 const ruler = document.createElement('canvas').getContext('2d');
 export function tag(name, host, ghost) {
@@ -473,10 +477,10 @@ export function tag(name, host, ghost) {
     `<text x="${CX}" y="${y + h / 2 + fs * .3}" text-anchor="middle" font-size="${fs}" fill="${host ? '#fff' : ghost ? '#5a5f96' : '#6a1fb0'}" class="tag">${esc(name)}</text>`;
 }
 
+const solid = raw => { const a = normalize(raw); return memo(Object.values(a).join('.'), () => render(() => doll(a))); };
 // Devolve o conteúdo SVG (sem a tag <svg>) de uma doll
 export function drawAvatar(raw, name = '', host = false) {
-  const a = normalize(raw), s = img(memo(Object.values(a).join('.'), () => render(() => doll(a))));
-  return s + (name ? tag(name, host) : '');
+  return img(solid(raw)) + (name ? tag(name, host) : '');
 }
 
 /* ---------- fantasmas: quem respondeu que não vai ---------- */
@@ -496,7 +500,6 @@ function haunt() {
     buf[i] = 74 + 172 * k; buf[i + 1] = 78 + 172 * k; buf[i + 2] = 158 + 97 * k; buf[i + 3] = 222;
   }
 }
-export function drawGhost(raw) {
-  const a = normalize(raw);
-  return img(memo('g' + Object.values(a).join('.'), () => render(() => { doll(a); haunt(); })));
-}
+const spirit = raw => { const a = normalize(raw); return memo('g' + Object.values(a).join('.'), () => render(() => { doll(a); haunt(); })); };
+export const drawGhost = raw => img(spirit(raw));
+export const bounds = (raw, ghost) => ghost ? spirit(raw) : solid(raw);
