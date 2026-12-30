@@ -1,6 +1,10 @@
 // Único lugar que sabe onde as respostas são guardadas:
 // na planilha do Google (SHEET_URL em config.js) ou, sem ela, no servidor local.
-import { SHEET_URL } from './config.js';
+import { SHEET_URL as REAL } from './config.js';
+
+// http://localhost:4321/?teste usa só o servidor local: nada chega na planilha de verdade
+const TEST = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('teste');
+const SHEET_URL = TEST ? '' : REAL, KEY = TEST ? 'rsvp-teste' : 'rsvp';
 
 async function call(url, opts = {}) {
   const r = await fetch(url, opts);
@@ -17,7 +21,8 @@ export async function listGuests() {
   const r = await call(`${SHEET_URL}?rev=${encodeURIComponent(last.rev)}`);
   if (!r.same) {
     if (!Array.isArray(r.guests)) throw new Error('A planilha não respondeu como esperado');
-    last = r;
+    // 'away' (quem não vai) só existe na versão nova do script da planilha
+    last = { rev: r.rev, guests: [...r.guests, ...(r.away ?? []).map(g => ({ ...g, going: false }))] };
   }
   return last.guests;
 }
@@ -29,7 +34,7 @@ const put = (g, me) => SHEET_URL
 export const loadHost = () => call('host.json', { cache: 'no-store' });
 export const saveHost = h => call('api/host', json('PUT', h));
 
-export const mine = () => { try { return JSON.parse(localStorage.getItem('rsvp')); } catch { return null; } };
+export const mine = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 export async function saveGuest(g) {
   const me = mine();
   let r;
@@ -39,6 +44,6 @@ export async function saveGuest(g) {
   }
   r ??= await put(g);
   if (!r.id) throw new Error('A resposta não foi confirmada');
-  try { localStorage.setItem('rsvp', JSON.stringify({ ...r, ...g })); } catch { /* sem espaço ou modo privado: a resposta já foi salva */ }
+  try { localStorage.setItem(KEY, JSON.stringify({ ...r, ...g })); } catch { /* sem espaço ou modo privado: a resposta já foi salva */ }
   return r;
 }

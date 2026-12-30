@@ -463,18 +463,40 @@ function memo(key, make) {
 const img = href => `<image href="${href}" width="${DOLL_W}" height="${DOLL_H}" class="px"/>`;
 
 const ruler = document.createElement('canvas').getContext('2d');
-export function tag(name, host) {
+export function tag(name, host, ghost) {
   let fs = 34;
   const width = () => { ruler.font = `400 ${fs}px "Jersey 10", monospace`; return ruler.measureText(name).width; };
   while (width() > 140 && fs > 18) fs--;
   const w = Math.round(Math.max(56, width() + 22) / U) * U, h = 32.5, x = CX - w / 2, y = 277.5;
   const b = (X, Y, ww, hh, f) => `<rect x="${X}" y="${Y}" width="${ww}" height="${hh}" fill="${f}"/>`;
-  return `<g shape-rendering="crispEdges">${b(x, y - U, w, h + 2 * U, INK)}${b(x - U, y, w + 2 * U, h, INK)}${b(x, y, w, h, host ? '#ff4fa8' : '#fff')}${b(x, y, w, U, host ? '#ffb3dc' : '#ffffff')}${b(x, y + h - U, w, U, host ? '#c21f78' : '#d9c6f5')}</g>` +
-    `<text x="${CX}" y="${y + h / 2 + fs * .3}" text-anchor="middle" font-size="${fs}" fill="${host ? '#fff' : '#6a1fb0'}" class="tag">${esc(name)}</text>`;
+  return `<g shape-rendering="crispEdges">${b(x, y - U, w, h + 2 * U, INK)}${b(x - U, y, w + 2 * U, h, INK)}${b(x, y, w, h, host ? '#ff4fa8' : ghost ? '#e6ebff' : '#fff')}${b(x, y, w, U, host ? '#ffb3dc' : '#ffffff')}${b(x, y + h - U, w, U, host ? '#c21f78' : ghost ? '#c3cdf0' : '#d9c6f5')}</g>` +
+    `<text x="${CX}" y="${y + h / 2 + fs * .3}" text-anchor="middle" font-size="${fs}" fill="${host ? '#fff' : ghost ? '#5a5f96' : '#6a1fb0'}" class="tag">${esc(name)}</text>`;
 }
 
 // Devolve o conteúdo SVG (sem a tag <svg>) de uma doll
 export function drawAvatar(raw, name = '', host = false) {
   const a = normalize(raw), s = img(memo(Object.values(a).join('.'), () => render(() => doll(a))));
   return s + (name ? tag(name, host) : '');
+}
+
+/* ---------- fantasmas: quem respondeu que não vai ---------- */
+// Tons claros e translúcidos, com as pernas sumindo em pontinhos
+function haunt() {
+  const from = 118 + OY, to = 186 + OY, dither = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const src = buf.slice();
+  buf.fill(0);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const t = Math.max(0, (y - from) / (to - from)); // 0 no quadril, 1 perto do chão
+    if (t * 16 > dither[(y & 3) * 4 + (x & 3)] + 1) continue;
+    const sx = x - Math.round(Math.sin((y - from) / 8) * 5 * Math.min(1, t * 2));
+    if (sx < 0 || sx >= W) continue;
+    const j = (y * W + sx) * 4, i = (y * W + x) * 4;
+    if (!src[j + 3]) continue;
+    const l = (src[j] * .3 + src[j + 1] * .59 + src[j + 2] * .11) / 255, k = Math.min(1, l * 1.15);
+    buf[i] = 74 + 172 * k; buf[i + 1] = 78 + 172 * k; buf[i + 2] = 158 + 97 * k; buf[i + 3] = 222;
+  }
+}
+export function drawGhost(raw) {
+  const a = normalize(raw);
+  return img(memo('g' + Object.values(a).join('.'), () => render(() => { doll(a); haunt(); })));
 }

@@ -8,6 +8,7 @@ const local = ['localhost', '127.0.0.1'].includes(location.hostname);
 const query = new URLSearchParams(location.search);
 const editHost = local && query.has('eu');              // ?eu       monta o boneco de quem faz aniversário
 const demo = local ? Math.min(150, +query.get('demo') || 0) : 0; // ?demo=20  gente de mentira, nada é salvo
+// ?teste    respostas só neste computador, sem tocar na planilha (ver store.js)
 
 const scene = createScene($('scene'));
 let host, avatar = randomAvatar(), cat = 'hair', busy = false;
@@ -15,7 +16,7 @@ let host, avatar = randomAvatar(), cat = 'hair', busy = false;
 const FAKE = ['Ana', 'Beto', 'Carol', 'Davi', 'Duda', 'Edu', 'Fê', 'Gabi', 'Hugo', 'Isa', 'João', 'Ju', 'Leo', 'Lia', 'Malu', 'Nando', 'Olívia', 'Pedro', 'Rafa', 'Sofia', 'Téo', 'Vini', 'Yasmin', 'Maria Fernanda'];
 function fakeGuests(n) {
   let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  return Array.from({ length: n }, (_, i) => ({ id: 'demo' + i, name: FAKE[i % FAKE.length], avatar: randomAvatar(rnd) }));
+  return Array.from({ length: n }, (_, i) => ({ id: 'demo' + i, name: FAKE[i % FAKE.length], avatar: randomAvatar(rnd), going: i % 5 !== 4 }));
 }
 
 function showHost() {
@@ -23,10 +24,16 @@ function showHost() {
   document.title = PARTY.title(host.name);
   $('title').textContent = document.title.replace(' ', '\n'); // sempre em duas linhas
 }
+// Os primeiros "não vou" foram salvos sem doll: ganham uma sorteada pelo id, sempre a mesma, até responderem de novo
+function withDoll(g) {
+  if (g.going !== false || Object.keys(g.avatar ?? {}).length) return g;
+  let s = parseInt(String(g.id).slice(0, 7), 16) || 7;
+  return { ...g, avatar: randomAvatar(() => (s = (s * 16807) % 2147483647) / 2147483647) };
+}
 async function refresh() {
-  const guests = [...await listGuests(), ...fakeGuests(demo)];
+  const guests = [...await listGuests(), ...fakeGuests(demo)].map(withDoll);
   scene.setGuests(guests);
-  const n = guests.length;
+  const n = guests.filter(g => g.going !== false).length; // fantasmas não contam
   $('count').textContent = n === 1 ? '1 pessoa confirmada' : `${n} pessoas confirmadas`;
 }
 function buttonText() { $('open').textContent = editHost ? 'Montar minha doll' : mine() ? 'Mudar RSVP' : 'RSVP'; }
@@ -75,9 +82,9 @@ async function answer(going) {
   setBusy(true); btn.textContent = 'Enviando...'; $('err').textContent = '';
   try {
     if (editHost) { host = { name, avatar: { ...avatar } }; await saveHost(host); showHost(); }
-    else await saveGuest({ name, going, avatar: going ? avatar : {} });
+    else await saveGuest({ name, going, avatar: { ...avatar } });
     $('dlg').close(); buttonText();
-    toast(editHost ? 'Sua doll foi salva.' : going ? `${name}, você está na foto!` : `Obrigado por avisar, ${name}.`);
+    toast(editHost ? 'Sua doll foi salva.' : going ? `${name}, você está na foto!` : `Que pena, ${name}! Sua doll virou fantasma.`);
     refresh().catch(console.error);
   } catch (e) { $('err').textContent = `Não salvou: ${e.message}. Tente de novo.`; }
   finally { setBusy(false); btn.textContent = label; }

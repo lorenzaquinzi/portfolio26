@@ -24,14 +24,14 @@ function doGet(e) {
   const rows = n > 0 ? s.getRange(2, 1, n, HEAD.length).getValues() : [];
   const rev = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(rows), Utilities.Charset.UTF_8));
   if (e && e.parameter && e.parameter.rev === rev) return reply_({ rev: rev, same: true });
-  const guests = [];
+  const guests = [], away = []; // quem vai / quem não vai (os fantasmas)
   rows.forEach(function (r) {
-    if (r[1] !== 'Sim' || !r[4]) return;
+    if ((r[1] !== 'Sim' && r[1] !== 'Não') || !r[4]) return;
     let avatar = {};
     try { avatar = JSON.parse(r[3]); } catch (err) { /* célula editada à mão: usa a doll padrão */ }
-    guests.push({ id: r[4], name: String(r[0]), avatar: avatar });
+    (r[1] === 'Sim' ? guests : away).push({ id: r[4], name: String(r[0]), avatar: avatar });
   });
-  return reply_({ rev: rev, guests: guests });
+  return reply_({ rev: rev, guests: guests, away: away });
 }
 
 function doPost(e) {
