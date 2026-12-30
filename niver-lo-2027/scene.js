@@ -3,36 +3,44 @@ import { drawAvatar, drawGhost, bounds, tag, CX, FEET } from './avatar.js';
 const DX = 200, DY = 255, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-function slots(n, aspect) {
-  const all = [], R = 2 + Math.ceil(Math.sqrt(n) * 2);
-  for (let r = -R; r <= R; r++) for (let c = -R; c <= R; c++) {
-    if (!r && !c) continue;
+// Lugares de uma fileira, do meio para as pontas. Fileiras vizinhas são desencontradas para ninguém tampar ninguém
+function row(r, count) {
+  const xs = [];
+  for (let c = -count; c <= count; c++) {
+    if (!r && !c) continue; // lugar de quem faz aniversário
     let x = (c + (r & 1 ? .5 : 0)) * DX;
     if (!r) x += Math.sign(x) * 24; // folga para quem está no meio, que é maior
-    all.push({ x, y: r * DY, d: Math.hypot(x / aspect, r * DY * 1.05) + (x > 0 ? 0 : 1) + (r > 0 ? 2 : 0) });
+    xs.push({ x, y: r * DY });
   }
-  return all.sort((a, b) => a.d - b.d).slice(0, n);
+  return xs.sort((p, q) => Math.abs(p.x) - Math.abs(q.x) || p.x - q.x).slice(0, count);
 }
-
-// Quem não vai: fileiras no fundo, atrás da última fila de quem vai, desencontradas para ninguém tampar ninguém
-function backRows(n, front, aspect) {
-  const xs = front.map(p => p.x), out = [];
-  const wide = Math.round((Math.max(0, ...xs) - Math.min(0, ...xs)) / DX) + 1;
-  const per = Math.max(2, wide, Math.ceil(Math.sqrt(n * aspect * DY / DX)));
-  let r = Math.round(Math.min(0, ...front.map(p => p.y)) / DY);
-  while (out.length < n) {
-    r--;
-    const row = [];
-    for (let c = -per; c <= per; c++) row.push({ x: (c + (r & 1 ? .5 : 0)) * DX, y: r * DY });
-    out.push(...row.sort((a, b) => Math.abs(a.x) - Math.abs(b.x) || a.x - b.x).slice(0, Math.min(per, n - out.length)));
+// Testa as fileiras possíveis e fica com o arranjo em que as dolls aparecem maiores na tela.
+// Entre arranjos quase iguais, ganha o de menos fileiras: primeiro abre para os lados.
+// going = quem vai, em volta do meio; away = quem não vai, sempre nas fileiras do fundo
+function layout(going, away, w, h) {
+  const options = [], max = n => Math.min(n, 2 + Math.ceil(Math.sqrt(n) * 2));
+  for (let rows = 1; rows <= max(going) + 1; rows++) {
+    const down = Math.floor((rows - 1) / 2), up = rows - 1 - down;
+    const all = [];
+    for (let r = -up; r <= down; r++) all.push(...row(r, going));
+    const front = all.sort((p, q) => Math.abs(p.x) - Math.abs(q.x) || Math.abs(p.y) - Math.abs(q.y) || p.y - q.y || p.x - q.x).slice(0, going);
+    const top = Math.round(Math.min(0, ...front.map(p => p.y)) / DY);
+    for (let lines = away ? 1 : 0; lines <= max(away); lines++) {
+      const back = [];
+      for (let i = 1, left = away; i <= lines; i++) { const k = Math.ceil(left / (lines - i + 1)); back.push(...row(top - i, k)); left -= k; }
+      const pos = [...front, ...back], xs = pos.map(p => p.x), ys = pos.map(p => p.y);
+      const width = Math.max(150, ...xs.map(x => x + 112)) - Math.min(-150, ...xs.map(x => x - 112));
+      const height = Math.max(0, ...ys) + FEET + 12 - Math.min(FEET * (1 - HOST), ...ys);
+      options.push({ pos, rows: rows + lines, size: Math.min(w / width, h / height) });
+    }
   }
-  return out;
+  const best = Math.max(...options.map(o => o.size));
+  return options.filter(o => o.size >= best * .96).sort((p, q) => p.rows - q.rows || q.size - p.size)[0].pos;
 }
 
 export function createScene(svg) {
   let host, guests = [], view = null, raf = 0, known = null;
   const people = new Map();
-  const aspect = () => { const b = svg.getBoundingClientRect(); return b.height ? b.width / b.height : 1.5; };
 
   function place(key, x, y, scale, html, fresh, title, z = y, ghost = false) {
     let el = people.get(key);
@@ -50,8 +58,8 @@ export function createScene(svg) {
   }
   function render(animate = true) {
     if (!host) return;
-    const a = aspect(), going = guests.filter(g => g.going !== false).length, keep = new Set();
-    const front = slots(going, a), pos = [...front, ...backRows(guests.length - going, front, a)];
+    const box = svg.getBoundingClientRect(), going = guests.filter(g => g.going !== false).length, keep = new Set();
+    const pos = layout(going, guests.length - going, box.width || 3, box.height || 2);
     const els = [];
     // Corpo e etiqueta vão separados: as etiquetas ficam por cima de todo mundo e nenhum nome some
     const add = (key, x, y, scale, p, fresh, isHost, ghost = false) => {
