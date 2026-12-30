@@ -29,7 +29,7 @@ function layout(going, away, w, h) {
       const back = [];
       for (let i = 1, left = away; i <= lines; i++) { const k = Math.ceil(left / (lines - i + 1)); back.push(...row(top - i, k)); left -= k; }
       const pos = [...front, ...back], xs = pos.map(p => p.x), ys = pos.map(p => p.y);
-      const width = Math.max(150, ...xs.map(x => x + 112)) - Math.min(-150, ...xs.map(x => x - 112));
+      const width = 2 * Math.max(150, ...xs.map(x => Math.abs(x) + 112)); // igual dos dois lados do centro
       const height = Math.max(0, ...ys) + FEET + 12 - Math.min(FEET * (1 - HOST), ...ys);
       options.push({ pos, rows: rows + lines, size: Math.min(w / width, h / height) });
     }
@@ -86,7 +86,8 @@ export function createScene(svg) {
       x0 = Math.min(x0, p.x - 112); x1 = Math.max(x1, p.x + 112); y0 = Math.min(y0, p.y + 10); y1 = Math.max(y1, p.y + FEET + 12);
       frame(guests[i], p.x, p.y, 1, guests[i].going === false);
     });
-    zoom([x0, y0, x1 - x0, y1 - y0], animate && !calm.matches);
+    const half = Math.max(-x0, x1); // quem faz aniversário fica sempre no centro da tela
+    zoom([-half, y0, half * 2, y1 - y0], animate && !calm.matches);
   }
   function zoom(to, animate) {
     cancelAnimationFrame(raf);
