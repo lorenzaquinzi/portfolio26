@@ -11,14 +11,15 @@
   "tattoo": 3,
   "beard": 0,
   "glasses": 0,
-  "hat": 0,
+  "hat": 4,
   "hatColor": 0,
   "top": 11,
   "topColor": 9,
   "bottom": 9,
   "bottomColor": 11,
   "shoes": 0,
-  "pose": 4,
-  "itemColor": 7
+  "pose": 17,
+  "itemColor": 7,
+  "extra": 0
  }
 }
