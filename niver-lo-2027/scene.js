@@ -1,29 +1,30 @@
 // A foto da turma: aniversariante no meio, convidados em volta, câmera que se afasta.
 import { drawAvatar, drawGhost, bounds, tag, CX, FEET } from './avatar.js';
-const DX = 200, DY = 255, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
+const DX = 200, DY = 165, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Lugares de uma fileira, do meio para as pontas. Fileiras vizinhas são desencontradas para ninguém tampar ninguém
 function row(r, count) {
   const xs = [];
   for (let c = -count; c <= count; c++) {
-    if (!r && !c) continue; // lugar de quem faz aniversário
+    if (!c && (r === 0 || r === -2)) continue; // lugar de quem faz aniversário; em -2 a etiqueta cairia na cabeça dela
     let x = (c + (r & 1 ? .5 : 0)) * DX;
     if (!r) x += Math.sign(x) * 24; // folga para quem está no meio, que é maior
     xs.push({ x, y: r * DY });
   }
   return xs.sort((p, q) => Math.abs(p.x) - Math.abs(q.x) || p.x - q.x).slice(0, count);
 }
-// Testa as fileiras possíveis e fica com o arranjo em que as dolls aparecem maiores na tela.
-// Entre arranjos quase iguais, ganha o de menos fileiras: primeiro abre para os lados.
-// going = quem vai, em volta do meio; away = quem não vai, sempre nas fileiras do fundo
+// going = quem vai, sempre em volta do meio: atrás, na frente e dos lados. away = quem não vai, nas fileiras do fundo.
+// Testa quantas fileiras usar e fica com o arranjo em que as dolls aparecem maiores; depois abre as
+// pessoas para os lados até ocupar a largura que sobrar
 function layout(going, away, w, h) {
   const options = [], max = n => Math.min(n, 2 + Math.ceil(Math.sqrt(n) * 2));
-  for (let rows = 1; rows <= max(going) + 1; rows++) {
+  for (let rows = going < 3 ? 1 : 3; rows <= (going < 3 ? 1 : max(going) + 1); rows++) {
     const down = Math.floor((rows - 1) / 2), up = rows - 1 - down;
     const all = [];
     for (let r = -up; r <= down; r++) all.push(...row(r, going));
-    const front = all.sort((p, q) => Math.abs(p.x) - Math.abs(q.x) || Math.abs(p.y) - Math.abs(q.y) || p.y - q.y || p.x - q.x).slice(0, going);
+    const near = p => Math.abs(p.x) - (p.y ? 0 : 130); // primeiro os lados, depois atrás, depois na frente
+    const front = all.sort((p, q) => near(p) - near(q) || Math.abs(p.y) - Math.abs(q.y) || p.y - q.y || p.x - q.x).slice(0, going);
     const top = Math.round(Math.min(0, ...front.map(p => p.y)) / DY);
     for (let lines = away ? 1 : 0; lines <= max(away); lines++) {
       const back = [];
@@ -31,11 +32,13 @@ function layout(going, away, w, h) {
       const pos = [...front, ...back], xs = pos.map(p => p.x), ys = pos.map(p => p.y);
       const width = 2 * Math.max(150, ...xs.map(x => Math.abs(x) + 112)); // igual dos dois lados do centro
       const height = Math.max(0, ...ys) + FEET + 12 - Math.min(FEET * (1 - HOST), ...ys);
-      options.push({ pos, rows: rows + lines, size: Math.min(w / width, h / height) });
+      const size = Math.min(w / width, h / height);
+      options.push({ pos, rows: rows + lines, size, spread: Math.max(1, Math.min(1.5, w / size / width)) });
     }
   }
   const best = Math.max(...options.map(o => o.size));
-  return options.filter(o => o.size >= best * .96).sort((p, q) => p.rows - q.rows || q.size - p.size)[0].pos;
+  const { pos, spread } = options.filter(o => o.size >= best * .96).sort((p, q) => p.rows - q.rows || q.size - p.size)[0];
+  return pos.map(p => ({ x: p.x * spread, y: p.y }));
 }
 
 export function createScene(svg) {
