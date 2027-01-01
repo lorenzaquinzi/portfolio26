@@ -1,44 +1,74 @@
 // A foto da turma: aniversariante no meio, convidados em volta, câmera que se afasta.
-import { drawAvatar, drawGhost, bounds, tag, CX, FEET } from './avatar.js';
-const DX = 200, DY = 165, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
+import { drawAvatar, drawGhost, bounds, head, tag, tagWidth, CHIN, CX, FEET } from './avatar.js';
+const DX = 200, HOST = 1.2, NS = 'http://www.w3.org/2000/svg';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 // Lugares de uma fileira, do meio para as pontas. Fileiras vizinhas são desencontradas para ninguém tampar ninguém
 function row(r, count) {
   const xs = [];
   for (let c = -count; c <= count; c++) {
-    if (!c && (r === 0 || r === -2)) continue; // lugar de quem faz aniversário; em -2 a etiqueta cairia na cabeça dela
+    if (!c && (r === 0 || r === -2)) continue; // lugar de quem faz aniversário, e o que fica logo atrás da cabeça
     let x = (c + (r & 1 ? .5 : 0)) * DX;
     if (!r) x += Math.sign(x) * 24; // folga para quem está no meio, que é maior
-    xs.push({ x, y: r * DY });
+    xs.push({ x, r });
   }
   return xs.sort((p, q) => Math.abs(p.x) - Math.abs(q.x) || p.x - q.x).slice(0, count);
 }
-// going = quem vai, sempre em volta do meio: atrás, na frente e dos lados. away = quem não vai, nas fileiras do fundo.
-// Testa quantas fileiras usar e fica com o arranjo em que as dolls aparecem maiores; depois abre as
-// pessoas para os lados até ocupar a largura que sobrar
-function layout(going, away, w, h) {
+
+// Altura de cada etiqueta (0 = cintura, negativo = mais perto do peito) sem cobrir cabeça nem outra etiqueta.
+// spots = [{ x, y, scale, shape }], com y no topo do desenho. Devolve as alturas e quantas não couberam
+const SHIFTS = [0, -12, 12, -24, 24, -36, 36, -48, 48, -60, 60, -72, -84, -96];
+function placeTags(spots, limit = Infinity) {
+  const heads = spots.map(({ x, y, scale, shape: s }) => ({ x0: x + s.left * scale, x1: x + s.right * scale, y0: y + (s.top - (s.ghost ? 20 : 0)) * scale, y1: y + CHIN * scale }));
+  const hit = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const done = [], shifts = [];
+  let bad = 0;
+  spots.forEach(({ x, y, scale, shape: s }, i) => { // i = 0 é quem faz aniversário: a etiqueta quase não sai da cintura
+    const at = d => ({ x0: x - s.tag / 2 * scale - 2, x1: x + s.tag / 2 * scale + 2, y0: y + (273 + d) * scale, y1: y + (317 + d) * scale });
+    const ok = bad > limit ? undefined : (i ? SHIFTS : SHIFTS.slice(0, 3)).find(d => { const t = at(d); return !heads.some((h, j) => j !== i && hit(t, h)) && !done.some(o => hit(t, o)); });
+    if (ok === undefined) bad++;
+    shifts.push(ok ?? 0); done.push(at(ok ?? 0));
+  });
+  return { shifts, bad };
+}
+
+// going = quem vai, sempre em volta do meio: dos lados, atrás e na frente. away = quem não vai, nas fileiras do fundo.
+// Testa vários arranjos, do que deixa as dolls maiores para o menor, e fica com o primeiro em que nenhuma
+// etiqueta cobre a cabeça de alguém. shapes = medidas de cada pessoa, começando por quem faz aniversário
+function layout(going, away, w, h, shapes) {
   const options = [], max = n => Math.min(n, 2 + Math.ceil(Math.sqrt(n) * 2));
   for (let rows = going < 3 ? 1 : 3; rows <= (going < 3 ? 1 : max(going) + 1); rows++) {
     const down = Math.floor((rows - 1) / 2), up = rows - 1 - down;
     const all = [];
     for (let r = -up; r <= down; r++) all.push(...row(r, going));
-    const near = p => Math.abs(p.x) - (p.y ? 0 : 130); // primeiro os lados, depois atrás, depois na frente
-    const front = all.sort((p, q) => near(p) - near(q) || Math.abs(p.y) - Math.abs(q.y) || p.y - q.y || p.x - q.x).slice(0, going);
-    const top = Math.round(Math.min(0, ...front.map(p => p.y)) / DY);
+    const near = p => Math.abs(p.x) - (p.r ? 0 : 130); // primeiro os lados, depois atrás, depois na frente
+    const front = all.sort((p, q) => near(p) - near(q) || Math.abs(p.r) - Math.abs(q.r) || p.r - q.r || p.x - q.x).slice(0, going);
+    const top = Math.min(0, ...front.map(p => p.r));
     for (let lines = away ? 1 : 0; lines <= max(away); lines++) {
       const back = [];
       for (let i = 1, left = away; i <= lines; i++) { const k = Math.ceil(left / (lines - i + 1)); back.push(...row(top - i, k)); left -= k; }
-      const pos = [...front, ...back], xs = pos.map(p => p.x), ys = pos.map(p => p.y);
-      const width = 2 * Math.max(150, ...xs.map(x => Math.abs(x) + 112)); // igual dos dois lados do centro
-      const height = Math.max(0, ...ys) + FEET + 12 - Math.min(FEET * (1 - HOST), ...ys);
-      const size = Math.min(w / width, h / height);
-      options.push({ pos, rows: rows + lines, size, spread: Math.max(1, Math.min(1.5, w / size / width)) });
+      const pos = [...front, ...back], far = Math.max(0, ...pos.map(p => Math.abs(p.x)));
+      const last = Math.max(0, ...pos.map(p => p.r)), first = Math.min(0, ...pos.map(p => p.r));
+      for (const dy of [165, 180, 195, 210, 230]) {
+        const height = last * dy + FEET + 12 - Math.min(FEET * (1 - HOST), first * dy);
+        const fill = far ? Math.max(1, Math.min(1.5, (w / (h / height) / 2 - 112) / far)) : 1; // abre até ocupar a largura
+        for (const spread of new Set([1, 1.1, 1.2, 1.3, 1.4, 1.5, fill])) {
+          const size = Math.min(w / (2 * Math.max(150, far * spread + 112)), h / height);
+          options.push({ pos, dy, spread, size, score: size * .99 ** (rows + lines) * (1 + spread / 1000) });
+        }
+      }
     }
   }
-  const best = Math.max(...options.map(o => o.size));
-  const { pos, spread } = options.filter(o => o.size >= best * .96).sort((p, q) => p.rows - q.rows || q.size - p.size)[0];
-  return pos.map(p => ({ x: p.x * spread, y: p.y }));
+  options.sort((p, q) => q.score - p.score);
+  let best;
+  for (const o of options.slice(0, 1500)) {
+    const pos = o.pos.map(p => ({ x: p.x * o.spread, y: p.r * o.dy }));
+    const spots = [{ x: 0, y: FEET * (1 - HOST), scale: HOST, shape: shapes[0] }, ...pos.map((p, i) => ({ ...p, scale: 1, shape: shapes[i + 1] }))];
+    const { shifts, bad } = placeTags(spots, best ? best.bad - 1 : Infinity);
+    if (!best || bad < best.bad) best = { pos, shifts, bad };
+    if (!bad) break;
+  }
+  return best;
 }
 
 export function createScene(svg) {
@@ -62,18 +92,19 @@ export function createScene(svg) {
   function render(animate = true) {
     if (!host) return;
     const box = svg.getBoundingClientRect(), going = guests.filter(g => g.going !== false).length, keep = new Set();
-    const pos = layout(going, guests.length - going, box.width || 3, box.height || 2);
+    const shapes = [host, ...guests].map(p => ({ ...head(p.avatar), tag: tagWidth(p.name), ghost: p.going === false }));
+    const { pos, shifts } = layout(going, guests.length - going, box.width || 3, box.height || 2, shapes);
     const els = [];
     // Corpo e etiqueta vão separados: as etiquetas ficam por cima de todo mundo e nenhum nome some
-    const add = (key, x, y, scale, p, fresh, isHost, ghost = false) => {
+    const add = (key, x, y, scale, p, fresh, isHost, shift, ghost = false) => {
       keep.add(key).add(key + ':tag');
       els.push(place(key, x, y, scale, ghost ? drawGhost(p.avatar) : drawAvatar(p.avatar), fresh, ghost ? `${p.name}, não vai` : p.name, y, ghost));
-      const t = place(key + ':tag', x, y, scale, tag(p.name, isHost, ghost), fresh, '', y + 1e6);
+      const t = place(key + ':tag', x, y + shift * scale, scale, tag(p.name, isHost, ghost), fresh, '', y + 1e6);
       t.setAttribute('aria-hidden', 'true'); els.push(t);
     };
-    add('host', 0, 0, HOST, host, false, true);
+    add('host', 0, 0, HOST, host, false, true, shifts[0]);
     guests.forEach((g, i) => {
-      add(g.id, pos[i].x, pos[i].y, 1, g, known && !known.has(g.id), false, g.going === false);
+      add(g.id, pos[i].x, pos[i].y, 1, g, known && !known.has(g.id), false, shifts[i + 1], g.going === false);
     });
     for (const [k, el] of people) if (!keep.has(k)) { el.remove(); people.delete(k); }
     els.sort((p, q) => p._y - q._y).forEach((el, i) => { if (svg.children[i] !== el) svg.insertBefore(el, svg.children[i] ?? null); });

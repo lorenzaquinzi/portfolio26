@@ -467,17 +467,32 @@ function memo(key, make) {
 const img = ({ url }) => `<image href="${url}" width="${DOLL_W}" height="${DOLL_H}" class="px"/>`;
 
 const ruler = document.createElement('canvas').getContext('2d');
-export function tag(name, host, ghost) {
+function tagSize(name) {
   let fs = 34;
   const width = () => { ruler.font = `400 ${fs}px "Jersey 10", monospace`; return ruler.measureText(name).width; };
   while (width() > 140 && fs > 18) fs--;
-  const w = Math.round(Math.max(56, width() + 22) / U) * U, h = 32.5, x = CX - w / 2, y = 277.5;
+  return { fs, w: Math.round(Math.max(56, width() + 22) / U) * U };
+}
+export const tagWidth = name => tagSize(name).w + 2 * U;
+export function tag(name, host, ghost) {
+  const { fs, w } = tagSize(name), h = 32.5, x = CX - w / 2, y = 277.5;
   const b = (X, Y, ww, hh, f) => `<rect x="${X}" y="${Y}" width="${ww}" height="${hh}" fill="${f}"/>`;
   return `<g shape-rendering="crispEdges">${b(x, y - U, w, h + 2 * U, INK)}${b(x - U, y, w + 2 * U, h, INK)}${b(x, y, w, h, host ? '#ff4fa8' : ghost ? '#e6ebff' : '#fff')}${b(x, y, w, U, host ? '#ffb3dc' : '#ffffff')}${b(x, y + h - U, w, U, host ? '#c21f78' : ghost ? '#c3cdf0' : '#d9c6f5')}</g>` +
     `<text x="${CX}" y="${y + h / 2 + fs * .3}" text-anchor="middle" font-size="${fs}" fill="${host ? '#fff' : ghost ? '#5a5f96' : '#6a1fb0'}" class="tag">${esc(name)}</text>`;
 }
 
 const solid = raw => { const a = normalize(raw); return memo(Object.values(a).join('.'), () => render(() => doll(a))); };
+// Contorno da cabeça com cabelo e chapéu, sem braços nem acessórios. O queixo fica em CHIN
+export const CHIN = (43 + OY) * U;
+export const head = raw => {
+  const a = { ...normalize(raw), pose: 0, extra: 0 };
+  return memo('h' + Object.values(a).join('.'), () => {
+    buf = new Uint8ClampedArray(W * H * 4); doll(a);
+    let x0 = W, x1 = 0, y0 = H;
+    for (let y = 0; y < 43 + OY; y++) for (let x = 0; x < W; x++) if (buf[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); }
+    return { left: x0 * U - CX, right: x1 * U - CX, top: y0 * U };
+  });
+};
 // Devolve o conteúdo SVG (sem a tag <svg>) de uma doll
 export function drawAvatar(raw, name = '', host = false) {
   return img(solid(raw)) + (name ? tag(name, host) : '');
